@@ -29,7 +29,7 @@
   "scripts": {
     "example": "yarn workspace react-native-radar-example",
     "test": "jest",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p test/tsconfig.json",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build lib",
     "copy-assets": "./copyAssets.sh",

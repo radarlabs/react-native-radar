@@ -32,6 +32,8 @@ jest.mock('react-native/Libraries/EventEmitter/NativeEventEmitter', () => {
         getLocation: jest.fn(),
         trackOnce: jest.fn(),
         trackVerified: jest.fn(),
+        getVerifiedLocationToken: jest.fn(),
+        revealRisk: jest.fn(),
         startTracking: jest.fn(),
         startTrackingEfficient: jest.fn(),
         startTrackingResponsive: jest.fn(),

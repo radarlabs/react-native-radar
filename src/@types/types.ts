@@ -244,13 +244,15 @@ export interface RadarVerifiedLocationToken {
   token?: string;
   /** Unavailable for `"id"` responses. */
   expiresAt?: Date;
-  /** Zero for `"id"` responses. */
-  expiresIn: number;
+  /** Unavailable for `"id"` responses. */
+  expiresIn?: number;
   /**
-   * Whether the evaluation passed. Always `false` for `"id"` responses. Authorization decisions
+   * Whether the evaluation passed. Unavailable for `"id"` responses. Authorization decisions
    * require backend verification.
    */
-  passed: boolean;
+  passed?: boolean;
+  /** The evaluation ID. For `"id"` responses, relay it to your backend for verification. */
+  _id?: string;
   /** The response format selected by the server. */
   format?: RadarResponseFormat;
   /** The level of the check that ran. Only present when the server returns it. */
@@ -543,7 +545,8 @@ export interface RadarRevealRiskTokenDevice {
 }
 
 export interface RadarRevealRiskToken {
-  id: string;
+  /** The evaluation ID. For `"id"` responses, relay it to your backend for verification. */
+  _id?: string;
   /** Available for `"jws"` responses. */
   risk?: RadarRevealRiskTokenRisk;
   /** Available for `"jws"` responses. */
