@@ -706,7 +706,61 @@ SWIFT_CLASS_NAMED("RadarDelegateHolder")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
-@class RadarEvent;
+@class NSDate;
+@class RadarBeacon;
+@class RadarTrip;
+@class RadarFraud;
+/// Represents a change in user state.
+SWIFT_CLASS_NAMED("RadarEvent")
+@interface RadarEvent : NSObject
+/// The Radar ID of the event.
+@property (nonatomic, readonly, copy) NSString * _Nonnull _id;
+/// The datetime when the event occurred on the device.
+@property (nonatomic, readonly, copy) NSDate * _Nonnull createdAt;
+/// The datetime when the event was created on the server. May be <code>nil</code> if the server did not return it,
+/// for example for conversion events.
+@property (nonatomic, readonly, copy) NSDate * _Nullable actualCreatedAt;
+/// A boolean indicating whether the event was generated with your live API key.
+@property (nonatomic, readonly) BOOL live;
+/// The type of the event.
+@property (nonatomic, readonly) RadarEventType type;
+/// The name of the conversion event. This will only be set if the <code>type</code> is <code>RadarEventTypeConversion</code>.
+@property (nonatomic, readonly, copy) NSString * _Nullable conversionName;
+/// The geofence for which the event was generated. May be <code>nil</code> for non-geofence events.
+@property (nonatomic, readonly, strong) RadarGeofence * _Nullable geofence;
+/// The place for which the event was generated. May be <code>nil</code> for non-place events.
+@property (nonatomic, readonly, strong) RadarPlace * _Nullable place;
+/// The region for which the event was generated. May be <code>null</code> for non-region events.
+@property (nonatomic, readonly, strong) RadarRegion * _Nullable region;
+/// The beacon for which the event was generated. May be <code>nil</code> for non-beacon events.
+@property (nonatomic, readonly, strong) RadarBeacon * _Nullable beacon;
+/// The trip for which the event was generated. May be <code>nil</code> for non-trip events.
+@property (nonatomic, readonly, strong) RadarTrip * _Nullable trip;
+/// The fraud checks for which the event was generated. May be <code>nil</code> for non-fraud events.
+@property (nonatomic, readonly, strong) RadarFraud * _Nullable fraud;
+/// For place entry events, alternate place candidates. May be <code>nil</code> for non-place events.
+@property (nonatomic, readonly, copy) NSArray<RadarPlace *> * _Nullable alternatePlaces;
+/// For accepted place entry events, the verified place. May be <code>nil</code> for non-place events or unverified events.
+@property (nonatomic, readonly, strong) RadarPlace * _Nullable verifiedPlace;
+/// The verification of the event.
+@property (nonatomic, readonly) RadarEventVerification verification;
+/// The confidence level of the event.
+@property (nonatomic, readonly) RadarEventConfidence confidence;
+/// The duration between entry and exit events, in minutes, for exit events. 0 for entry events.
+@property (nonatomic, readonly) float duration;
+/// The location of the event. May be <code>nil</code> if the event has no location, for example for conversion
+/// events logged with <code>Radar.logConversion</code>.
+@property (nonatomic, readonly, strong) CLLocation * _Nullable location;
+/// A boolean indicating whether the event came from a replayed location.
+@property (nonatomic, readonly) BOOL replayed;
+/// The metadata of the event. Present on conversion events only.
+@property (nonatomic, readonly, copy) NSDictionary * _Nonnull metadata;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
++ (NSString * _Nullable)stringForType:(RadarEventType)type SWIFT_WARN_UNUSED_RESULT;
++ (NSArray<NSDictionary *> * _Nullable)arrayForEvents:(NSArray<RadarEvent *> * _Nullable)events SWIFT_WARN_UNUSED_RESULT;
+- (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+@end
+
 @class UNMutableNotificationContent;
 SWIFT_CLASS("_TtC8RadarSDK23RadarEventNotifications")
 @interface RadarEventNotifications : NSObject
@@ -824,9 +878,6 @@ SWIFT_CLASS_NAMED("RadarInitializeOptions")
 @property (nonatomic) BOOL autoLogNotificationConversions;
 @property (nonatomic) BOOL autoHandleNotificationDeepLinks;
 @property (nonatomic) BOOL silentPush;
-/// Whether <code>trackVerified()</code> retries against a secondary verified host when the primary
-/// verified host returns a non-Radar response. Default <code>true</code>.
-@property (nonatomic) BOOL trackVerifiedAutoFailover;
 /// Request and resource timeout in seconds for standard API calls. Default 10 seconds.
 /// Invalid values (non-finite or ≤ 0) fall back to the default; values are
 /// clamped to the range 1…300.
@@ -851,6 +902,8 @@ SWIFT_PROTOCOL("_TtP8RadarSDK29RadarLocationManagerSwiftHost_")
 - (void)setStarted:(BOOL)started;
 - (int32_t)startedInterval SWIFT_WARN_UNUSED_RESULT;
 - (void)setStartedInterval:(int32_t)interval;
+- (BOOL)startedContinuousUpdates SWIFT_WARN_UNUSED_RESULT;
+- (void)setStartedContinuousUpdates:(BOOL)continuousUpdates;
 - (BOOL)sending SWIFT_WARN_UNUSED_RESULT;
 - (void)setSending:(BOOL)sending;
 - (NSTimer * _Nullable)timer SWIFT_WARN_UNUSED_RESULT;
@@ -937,6 +990,15 @@ SWIFT_CLASS_NAMED("RadarRegion")
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, RadarResponseFormat, "RadarResponseFormat", open) {
+/// A legacy response with  readable result fields and an optional signed token.
+  RadarResponseFormatJws = 0,
+/// An encrypted token that the customer backend decrypts and verifies.
+  RadarResponseFormatJwe = 1,
+/// An evaluation identifier that the customer backend uses to retrieve the result.
+  RadarResponseFormatId = 2,
+};
+
 SWIFT_CLASS_NAMED("RadarRevealRiskIpGeometry")
 @interface RadarRevealRiskIpGeometry : NSObject
 @property (nonatomic, readonly, copy) NSString * _Nonnull type;
@@ -951,7 +1013,6 @@ typedef SWIFT_ENUM_NAMED(NSInteger, RadarRevealRiskLevel, "RadarRevealRiskLevel"
   RadarRevealRiskLevelHigh = 3,
 };
 
-@class NSDate;
 @class RadarRevealRiskTokenRisk;
 @class RadarRevealRiskTokenNetwork;
 @class RadarRevealRiskTokenDevice;
@@ -964,10 +1025,14 @@ SWIFT_CLASS_NAMED("RadarRevealRiskToken")
 @property (nonatomic, readonly, copy) NSString * _Nullable token;
 @property (nonatomic, readonly, copy) NSDate * _Nullable expiresAt;
 @property (nonatomic, readonly, strong) NSNumber * _Nullable expiresIn;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenRisk * _Nonnull risk;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenNetwork * _Nonnull network;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenDevice * _Nonnull device;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenRisk * _Nullable risk;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenNetwork * _Nullable network;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenDevice * _Nullable device;
+/// The response format selected by the server.
+@property (nonatomic, readonly) enum RadarResponseFormat format;
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+- (nonnull instancetype)init SWIFT_UNAVAILABLE;
++ (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 @end
 
 SWIFT_CLASS_NAMED("RadarRevealRiskTokenDevice")
@@ -1154,7 +1219,6 @@ SWIFT_CLASS_NAMED("RadarRoutes")
 
 @class RadarTrackingOptions;
 @class RadarUser;
-@class RadarBeacon;
 SWIFT_CLASS_NAMED("RadarSyncManager")
 @interface RadarSyncManager : NSObject
 + (void)startWithInterval:(NSTimeInterval)interval;
@@ -1196,6 +1260,27 @@ SWIFT_CLASS_NAMED("RadarTimeZone")
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+@end
+
+SWIFT_ENUM_FWD_DECL(NSInteger, RadarVerificationLevel)
+/// Options for <code>Radar.trackVerified(options:completionHandler:)</code>.
+SWIFT_CLASS_NAMED("RadarTrackVerifiedOptions")
+@interface RadarTrackVerifiedOptions : NSObject
+/// A boolean indicating whether to range beacons. Default <code>false</code>. Ignored in an IP-only check.
+@property (nonatomic) BOOL beacons;
+/// The desired accuracy. Default <code>.medium</code>. Ignored in an IP-only check.
+@property (nonatomic) RadarTrackingOptionsDesiredAccuracy desiredAccuracy;
+/// An optional reason, displayed in the dashboard and reports.
+@property (nonatomic, copy) NSString * _Nullable reason;
+/// An optional transaction ID, displayed in the dashboard and reports.
+@property (nonatomic, copy) NSString * _Nullable transactionId;
+/// The level of check to run. Default <code>.precise</code>, which always uses the device location. <code>.ip</code> uses the
+/// device location when the app already has location permission; otherwise it runs an IP-only check, with no
+/// location request and no permission prompt. An IP-only check ignores <code>beacons</code> and <code>desiredAccuracy</code>.
+/// The token’s <code>verificationLevel</code> tells which check ran.
+/// <code>.unknown</code> runs a precise check.
+@property (nonatomic) enum RadarVerificationLevel verificationLevel;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 /// An options class used to configure background tracking.
@@ -1650,29 +1735,50 @@ SWIFT_CLASS_NAMED("RadarUserLocationInsights")
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
 @end
 
+/// The level of a verified location check.
+typedef SWIFT_ENUM_NAMED(NSInteger, RadarVerificationLevel, "RadarVerificationLevel", open) {
+/// No known level. For <code>requiredVerificationLevel</code>, this means that no step-up is required.
+  RadarVerificationLevelUnknown = 0,
+/// A check that uses device, network, and IP signals, but not the device location.
+  RadarVerificationLevelIp = 1,
+/// A check that uses the device location.
+  RadarVerificationLevelPrecise = 2,
+};
+
 /// Represents a user’s verified location.
 /// seealso:
 /// https://radar.com/documentation/fraud
 SWIFT_CLASS_NAMED("RadarVerifiedLocationToken")
 @interface RadarVerifiedLocationToken : NSObject
-/// The user.
+/// The response format selected by the server.
+@property (nonatomic, readonly) enum RadarResponseFormat format;
+/// The user. Available for JWS responses.
 @property (nonatomic, readonly, strong) RadarUser * _Nullable user;
-/// An array of events.
+/// The events. Available for JWS responses.
 @property (nonatomic, readonly, copy) NSArray<RadarEvent *> * _Nullable events;
-/// A signed JSON Web Token (JWT) containing the user and array of events. Verify the token server-side using your secret key.
+/// The response token. Relay it to the customer backend for verification.
+/// JWE tokens must first be decrypted by the customer backend.
 @property (nonatomic, readonly, copy) NSString * _Nullable token;
-/// The datetime when the token expires.
+/// The datetime when the token expires. Unavailable for ID responses.
 @property (nonatomic, readonly, copy) NSDate * _Nullable expiresAt;
-/// The number of seconds until the token expires.
+/// The number of seconds until the token expires. Zero for ID responses.
 @property (nonatomic, readonly) NSTimeInterval expiresIn;
-/// A boolean indicating whether the user passed all jurisdiction and fraud detection checks.
+/// Whether the evaluation passed. Unavailable for ID responses, which return false.
+/// Authorization decisions require backend verification.
 @property (nonatomic, readonly) BOOL passed;
-/// An array of failure reasons for jurisdiction and fraud detection checks.
+/// Failure reasons. Available for JWS responses.
 @property (nonatomic, readonly, copy) NSArray<NSString *> * _Nullable failureReasons;
 /// The Radar ID of the location check.
 @property (nonatomic, readonly, copy) NSString * _Nullable _id;
-/// The full dictionary value of the token.
+/// The response dictionary.
 @property (nonatomic, readonly, copy) NSDictionary * _Nullable fullDict;
+/// The level of the check that ran. If the response does not include a known level, this is the
+/// level that the SDK requested. Default <code>precise</code>.
+@property (nonatomic, readonly) enum RadarVerificationLevel verificationLevel;
+/// The level that the app must run next. <code>precise</code> means that the app must run a precise
+/// check. <code>unknown</code> means that no step-up is required.
+/// Use this property, not <code>passed</code>, to decide on a step-up. The backend must verify the result.
+@property (nonatomic, readonly) enum RadarVerificationLevel requiredVerificationLevel;
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
@@ -2394,7 +2500,61 @@ SWIFT_CLASS_NAMED("RadarDelegateHolder")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
-@class RadarEvent;
+@class NSDate;
+@class RadarBeacon;
+@class RadarTrip;
+@class RadarFraud;
+/// Represents a change in user state.
+SWIFT_CLASS_NAMED("RadarEvent")
+@interface RadarEvent : NSObject
+/// The Radar ID of the event.
+@property (nonatomic, readonly, copy) NSString * _Nonnull _id;
+/// The datetime when the event occurred on the device.
+@property (nonatomic, readonly, copy) NSDate * _Nonnull createdAt;
+/// The datetime when the event was created on the server. May be <code>nil</code> if the server did not return it,
+/// for example for conversion events.
+@property (nonatomic, readonly, copy) NSDate * _Nullable actualCreatedAt;
+/// A boolean indicating whether the event was generated with your live API key.
+@property (nonatomic, readonly) BOOL live;
+/// The type of the event.
+@property (nonatomic, readonly) RadarEventType type;
+/// The name of the conversion event. This will only be set if the <code>type</code> is <code>RadarEventTypeConversion</code>.
+@property (nonatomic, readonly, copy) NSString * _Nullable conversionName;
+/// The geofence for which the event was generated. May be <code>nil</code> for non-geofence events.
+@property (nonatomic, readonly, strong) RadarGeofence * _Nullable geofence;
+/// The place for which the event was generated. May be <code>nil</code> for non-place events.
+@property (nonatomic, readonly, strong) RadarPlace * _Nullable place;
+/// The region for which the event was generated. May be <code>null</code> for non-region events.
+@property (nonatomic, readonly, strong) RadarRegion * _Nullable region;
+/// The beacon for which the event was generated. May be <code>nil</code> for non-beacon events.
+@property (nonatomic, readonly, strong) RadarBeacon * _Nullable beacon;
+/// The trip for which the event was generated. May be <code>nil</code> for non-trip events.
+@property (nonatomic, readonly, strong) RadarTrip * _Nullable trip;
+/// The fraud checks for which the event was generated. May be <code>nil</code> for non-fraud events.
+@property (nonatomic, readonly, strong) RadarFraud * _Nullable fraud;
+/// For place entry events, alternate place candidates. May be <code>nil</code> for non-place events.
+@property (nonatomic, readonly, copy) NSArray<RadarPlace *> * _Nullable alternatePlaces;
+/// For accepted place entry events, the verified place. May be <code>nil</code> for non-place events or unverified events.
+@property (nonatomic, readonly, strong) RadarPlace * _Nullable verifiedPlace;
+/// The verification of the event.
+@property (nonatomic, readonly) RadarEventVerification verification;
+/// The confidence level of the event.
+@property (nonatomic, readonly) RadarEventConfidence confidence;
+/// The duration between entry and exit events, in minutes, for exit events. 0 for entry events.
+@property (nonatomic, readonly) float duration;
+/// The location of the event. May be <code>nil</code> if the event has no location, for example for conversion
+/// events logged with <code>Radar.logConversion</code>.
+@property (nonatomic, readonly, strong) CLLocation * _Nullable location;
+/// A boolean indicating whether the event came from a replayed location.
+@property (nonatomic, readonly) BOOL replayed;
+/// The metadata of the event. Present on conversion events only.
+@property (nonatomic, readonly, copy) NSDictionary * _Nonnull metadata;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
++ (NSString * _Nullable)stringForType:(RadarEventType)type SWIFT_WARN_UNUSED_RESULT;
++ (NSArray<NSDictionary *> * _Nullable)arrayForEvents:(NSArray<RadarEvent *> * _Nullable)events SWIFT_WARN_UNUSED_RESULT;
+- (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+@end
+
 @class UNMutableNotificationContent;
 SWIFT_CLASS("_TtC8RadarSDK23RadarEventNotifications")
 @interface RadarEventNotifications : NSObject
@@ -2512,9 +2672,6 @@ SWIFT_CLASS_NAMED("RadarInitializeOptions")
 @property (nonatomic) BOOL autoLogNotificationConversions;
 @property (nonatomic) BOOL autoHandleNotificationDeepLinks;
 @property (nonatomic) BOOL silentPush;
-/// Whether <code>trackVerified()</code> retries against a secondary verified host when the primary
-/// verified host returns a non-Radar response. Default <code>true</code>.
-@property (nonatomic) BOOL trackVerifiedAutoFailover;
 /// Request and resource timeout in seconds for standard API calls. Default 10 seconds.
 /// Invalid values (non-finite or ≤ 0) fall back to the default; values are
 /// clamped to the range 1…300.
@@ -2539,6 +2696,8 @@ SWIFT_PROTOCOL("_TtP8RadarSDK29RadarLocationManagerSwiftHost_")
 - (void)setStarted:(BOOL)started;
 - (int32_t)startedInterval SWIFT_WARN_UNUSED_RESULT;
 - (void)setStartedInterval:(int32_t)interval;
+- (BOOL)startedContinuousUpdates SWIFT_WARN_UNUSED_RESULT;
+- (void)setStartedContinuousUpdates:(BOOL)continuousUpdates;
 - (BOOL)sending SWIFT_WARN_UNUSED_RESULT;
 - (void)setSending:(BOOL)sending;
 - (NSTimer * _Nullable)timer SWIFT_WARN_UNUSED_RESULT;
@@ -2625,6 +2784,15 @@ SWIFT_CLASS_NAMED("RadarRegion")
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, RadarResponseFormat, "RadarResponseFormat", open) {
+/// A legacy response with  readable result fields and an optional signed token.
+  RadarResponseFormatJws = 0,
+/// An encrypted token that the customer backend decrypts and verifies.
+  RadarResponseFormatJwe = 1,
+/// An evaluation identifier that the customer backend uses to retrieve the result.
+  RadarResponseFormatId = 2,
+};
+
 SWIFT_CLASS_NAMED("RadarRevealRiskIpGeometry")
 @interface RadarRevealRiskIpGeometry : NSObject
 @property (nonatomic, readonly, copy) NSString * _Nonnull type;
@@ -2639,7 +2807,6 @@ typedef SWIFT_ENUM_NAMED(NSInteger, RadarRevealRiskLevel, "RadarRevealRiskLevel"
   RadarRevealRiskLevelHigh = 3,
 };
 
-@class NSDate;
 @class RadarRevealRiskTokenRisk;
 @class RadarRevealRiskTokenNetwork;
 @class RadarRevealRiskTokenDevice;
@@ -2652,10 +2819,14 @@ SWIFT_CLASS_NAMED("RadarRevealRiskToken")
 @property (nonatomic, readonly, copy) NSString * _Nullable token;
 @property (nonatomic, readonly, copy) NSDate * _Nullable expiresAt;
 @property (nonatomic, readonly, strong) NSNumber * _Nullable expiresIn;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenRisk * _Nonnull risk;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenNetwork * _Nonnull network;
-@property (nonatomic, readonly, strong) RadarRevealRiskTokenDevice * _Nonnull device;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenRisk * _Nullable risk;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenNetwork * _Nullable network;
+@property (nonatomic, readonly, strong) RadarRevealRiskTokenDevice * _Nullable device;
+/// The response format selected by the server.
+@property (nonatomic, readonly) enum RadarResponseFormat format;
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+- (nonnull instancetype)init SWIFT_UNAVAILABLE;
++ (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 @end
 
 SWIFT_CLASS_NAMED("RadarRevealRiskTokenDevice")
@@ -2842,7 +3013,6 @@ SWIFT_CLASS_NAMED("RadarRoutes")
 
 @class RadarTrackingOptions;
 @class RadarUser;
-@class RadarBeacon;
 SWIFT_CLASS_NAMED("RadarSyncManager")
 @interface RadarSyncManager : NSObject
 + (void)startWithInterval:(NSTimeInterval)interval;
@@ -2884,6 +3054,27 @@ SWIFT_CLASS_NAMED("RadarTimeZone")
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+@end
+
+SWIFT_ENUM_FWD_DECL(NSInteger, RadarVerificationLevel)
+/// Options for <code>Radar.trackVerified(options:completionHandler:)</code>.
+SWIFT_CLASS_NAMED("RadarTrackVerifiedOptions")
+@interface RadarTrackVerifiedOptions : NSObject
+/// A boolean indicating whether to range beacons. Default <code>false</code>. Ignored in an IP-only check.
+@property (nonatomic) BOOL beacons;
+/// The desired accuracy. Default <code>.medium</code>. Ignored in an IP-only check.
+@property (nonatomic) RadarTrackingOptionsDesiredAccuracy desiredAccuracy;
+/// An optional reason, displayed in the dashboard and reports.
+@property (nonatomic, copy) NSString * _Nullable reason;
+/// An optional transaction ID, displayed in the dashboard and reports.
+@property (nonatomic, copy) NSString * _Nullable transactionId;
+/// The level of check to run. Default <code>.precise</code>, which always uses the device location. <code>.ip</code> uses the
+/// device location when the app already has location permission; otherwise it runs an IP-only check, with no
+/// location request and no permission prompt. An IP-only check ignores <code>beacons</code> and <code>desiredAccuracy</code>.
+/// The token’s <code>verificationLevel</code> tells which check ran.
+/// <code>.unknown</code> runs a precise check.
+@property (nonatomic) enum RadarVerificationLevel verificationLevel;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 /// An options class used to configure background tracking.
@@ -3338,29 +3529,50 @@ SWIFT_CLASS_NAMED("RadarUserLocationInsights")
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
 @end
 
+/// The level of a verified location check.
+typedef SWIFT_ENUM_NAMED(NSInteger, RadarVerificationLevel, "RadarVerificationLevel", open) {
+/// No known level. For <code>requiredVerificationLevel</code>, this means that no step-up is required.
+  RadarVerificationLevelUnknown = 0,
+/// A check that uses device, network, and IP signals, but not the device location.
+  RadarVerificationLevelIp = 1,
+/// A check that uses the device location.
+  RadarVerificationLevelPrecise = 2,
+};
+
 /// Represents a user’s verified location.
 /// seealso:
 /// https://radar.com/documentation/fraud
 SWIFT_CLASS_NAMED("RadarVerifiedLocationToken")
 @interface RadarVerifiedLocationToken : NSObject
-/// The user.
+/// The response format selected by the server.
+@property (nonatomic, readonly) enum RadarResponseFormat format;
+/// The user. Available for JWS responses.
 @property (nonatomic, readonly, strong) RadarUser * _Nullable user;
-/// An array of events.
+/// The events. Available for JWS responses.
 @property (nonatomic, readonly, copy) NSArray<RadarEvent *> * _Nullable events;
-/// A signed JSON Web Token (JWT) containing the user and array of events. Verify the token server-side using your secret key.
+/// The response token. Relay it to the customer backend for verification.
+/// JWE tokens must first be decrypted by the customer backend.
 @property (nonatomic, readonly, copy) NSString * _Nullable token;
-/// The datetime when the token expires.
+/// The datetime when the token expires. Unavailable for ID responses.
 @property (nonatomic, readonly, copy) NSDate * _Nullable expiresAt;
-/// The number of seconds until the token expires.
+/// The number of seconds until the token expires. Zero for ID responses.
 @property (nonatomic, readonly) NSTimeInterval expiresIn;
-/// A boolean indicating whether the user passed all jurisdiction and fraud detection checks.
+/// Whether the evaluation passed. Unavailable for ID responses, which return false.
+/// Authorization decisions require backend verification.
 @property (nonatomic, readonly) BOOL passed;
-/// An array of failure reasons for jurisdiction and fraud detection checks.
+/// Failure reasons. Available for JWS responses.
 @property (nonatomic, readonly, copy) NSArray<NSString *> * _Nullable failureReasons;
 /// The Radar ID of the location check.
 @property (nonatomic, readonly, copy) NSString * _Nullable _id;
-/// The full dictionary value of the token.
+/// The response dictionary.
 @property (nonatomic, readonly, copy) NSDictionary * _Nullable fullDict;
+/// The level of the check that ran. If the response does not include a known level, this is the
+/// level that the SDK requested. Default <code>precise</code>.
+@property (nonatomic, readonly) enum RadarVerificationLevel verificationLevel;
+/// The level that the app must run next. <code>precise</code> means that the app must run a precise
+/// check. <code>unknown</code> means that no step-up is required.
+/// Use this property, not <code>passed</code>, to decide on a step-up. The backend must verify the result.
+@property (nonatomic, readonly) enum RadarVerificationLevel requiredVerificationLevel;
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 - (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;

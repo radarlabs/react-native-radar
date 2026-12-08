@@ -6,7 +6,7 @@
 	<dict>
 		<key>Headers/Radar.h</key>
 		<data>
-		bY3LuoFl67IJub4+b717fSBXWs8=
+		q50rT0xpxgrIX/61anTnunZtok0=
 		</data>
 		<key>Headers/RadarAddress.h</key>
 		<data>
@@ -34,11 +34,11 @@
 		</data>
 		<key>Headers/RadarDelegate.h</key>
 		<data>
-		scNcXgkHLDcxdXfkRvksWFp8/+w=
+		/K0qFTZa48cuJYqYN1Wuy1Bs3Pk=
 		</data>
 		<key>Headers/RadarEvent.h</key>
 		<data>
-		DW98tRrhKKp4Sn24rgJHL4D/+nM=
+		BqrrYYG2zLXuYwoejUo57N2X0NE=
 		</data>
 		<key>Headers/RadarFraud.h</key>
 		<data>
@@ -122,7 +122,7 @@
 		</data>
 		<key>Headers/RadarSDK-Swift.h</key>
 		<data>
-		kgD7hDed4EQSSOj+J5MYlcFTBOY=
+		Q5/LepYDu8LDFnxqXGbC44VNEek=
 		</data>
 		<key>Headers/RadarSDK.h</key>
 		<data>
@@ -178,47 +178,47 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		bbrjbgQb1igXmEO5IhExnzfr1UQ=
+		Jpnm16jIa95ZyVxnrj5HrFjXeWo=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<data>
-		tRpxTgg07e5vUKkdeDbLKjLeD+M=
+		O4vNtU70ZKwHyQngHeOwhBA0heE=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		Oa1Znxew9fbUC0+QyF7EzqWTlhc=
+		vQkTsjM1n5uMNZo/IWd3N8MSuqo=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		ZFZqt3MiPTr+XEuTuuDJ/d5gdeM=
+		mSs9sVrCHOyLVFkuCYLOUOtIGzk=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		Oa1Znxew9fbUC0+QyF7EzqWTlhc=
+		vQkTsjM1n5uMNZo/IWd3N8MSuqo=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		jO3Hrj6PltboilbvuHf2YrIefAo=
+		TRW+LqlW5U33C50Myg3pHNTKbwY=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<data>
-		tRpxTgg07e5vUKkdeDbLKjLeD+M=
+		O4vNtU70ZKwHyQngHeOwhBA0heE=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		b+mVcfwiIbZjXkPpxZ6obSOmC2g=
+		Vxl/WLUZdvwupVzs83YQqkw1/2E=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		B3F+G3XwOPpl/qQ323SsWWTSLew=
+		vrQHaGts25lgsray+Ch2RWBcJ0E=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		b+mVcfwiIbZjXkPpxZ6obSOmC2g=
+		Vxl/WLUZdvwupVzs83YQqkw1/2E=
 		</data>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		44q3jwoMzc9nCKL/z+LvpRua5TQ=
+		u9R7DKi1oYJRBeVQvYNqgmZaYoU=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -235,7 +235,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			XuEJv+XHPTK79YK75ErN77kmfKN+oa3SDiAKAU1f4aQ=
+			IsjRpWqfg94KtKbNwKF91HHEvxqRi05mmc/aszgTdRo=
 			</data>
 		</dict>
 		<key>Headers/RadarAddress.h</key>
@@ -284,14 +284,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			h/5tfN77W3s/9pZCA07bbV4wZ3TRlRQ2RuGTBfpP5HM=
+			2Q0Fq9drYIH3C51x91LvC90pKtWTb627eaFKUaxQ18k=
 			</data>
 		</dict>
 		<key>Headers/RadarEvent.h</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ESCOr044NU4B83DzQBuOwLCU1KAWr2dhG6rMvvMK+tA=
+			FkKoDCeue74m403LHud1u/Ps4e2LfBL/moCb77YIe7s=
 			</data>
 		</dict>
 		<key>Headers/RadarFraud.h</key>
@@ -438,7 +438,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			yDvhyeBULouH2x2ozwDX5zEIe1IVeDmEF8JilU5Svsw=
+			29Yn0KqRzWu/pDinti8p5iHai04NDhDO6oYhS6hXNAY=
 			</data>
 		</dict>
 		<key>Headers/RadarSDK.h</key>
@@ -536,70 +536,70 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			+Yd/wcKb535JL0aB1gueEKM/k2G7wE2jJ4SmMX6C+O8=
+			t9vROSjm+BE8nz+/zSOTO1uTc1Sc8MeDG239csKizgE=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			F/B2iAbrPcbQoa/xNK1NU66xDZKAZ2LZHfn3V2dTi4U=
+			OSk42PJla6+6DwgPwopOXG+QvrFcK9XHjJ1Zpk0NyZg=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			8SfEEugpc5ELflSvP7sJf+ODE3qEPOvHRhypF6haS4M=
+			BEyITwqogPGTV3YWBHJ3EhB5rIVWakwYjfTQfFjfMFI=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			F/B2iAbrPcbQoa/xNK1NU66xDZKAZ2LZHfn3V2dTi4U=
+			OSk42PJla6+6DwgPwopOXG+QvrFcK9XHjJ1Zpk0NyZg=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			oTDBr3/hU678N39jOZzyCN9JwzaDOhiLxqkdlZmveUY=
+			EMlmYc1oIrr77S3oS638rfr1QnN9Fh7LbBvC7d0b7wo=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			+Yd/wcKb535JL0aB1gueEKM/k2G7wE2jJ4SmMX6C+O8=
+			t9vROSjm+BE8nz+/zSOTO1uTc1Sc8MeDG239csKizgE=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			UhZ3gV2Wsp7bgPsNjO8uoGaR+DJJixtND9815Xuabdg=
+			Jw8swRy6wL01n2eiIFVR8kNQdhEMf4wOUDx0YjKKuhs=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			e98KE8MwG9K9qZ3F52vco0vJhLi7errI8NjO+KThBOE=
+			Iyd5Izy76yAg0c6WRGElOpp7IugDp9lGTpRHf9CnXgQ=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			UhZ3gV2Wsp7bgPsNjO8uoGaR+DJJixtND9815Xuabdg=
+			Jw8swRy6wL01n2eiIFVR8kNQdhEMf4wOUDx0YjKKuhs=
 			</data>
 		</dict>
 		<key>Modules/RadarSDK.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			AsKuWkXRUOahbWF9aRVqbTxZUZ+xA0w166qgwcf15X4=
+			nF2835DkZjIAl6tFOND3HiMRUhEIf4sk/mcFG4kahBw=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>

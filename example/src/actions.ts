@@ -204,6 +204,35 @@ export function createActions(
     }
   };
 
+  const trackVerifiedIp = async () => {
+    try {
+      const result = await Radar.trackVerified({
+        verificationLevel: "ip",
+        reason: "test",
+        transactionId: "123",
+      });
+      populateText("trackVerifiedIp: " + stringify(result));
+    } catch (err) {
+      populateText("trackVerifiedIp error: " + err);
+    }
+  };
+
+  const trackVerifiedLevels = async () => {
+    try {
+      const result = await Radar.trackVerified({ verificationLevel: "ip" });
+      populateText(
+        "trackVerifiedLevels: " +
+          stringify({
+            format: result.token?.format,
+            verificationLevel: result.token?.verificationLevel,
+            requiredVerificationLevel: result.token?.requiredVerificationLevel,
+          })
+      );
+    } catch (err) {
+      populateText("trackVerifiedLevels error: " + err);
+    }
+  };
+
   const getVerifiedLocationToken = async () => {
     try {
       const result = await Radar.getVerifiedLocationToken();
@@ -219,6 +248,15 @@ export function createActions(
       populateText("revealRisk: " + stringify(result));
     } catch (err) {
       populateText("revealRisk error: " + err);
+    }
+  };
+
+  const revealRiskFormat = async () => {
+    try {
+      const result = await Radar.revealRisk();
+      populateText("revealRiskFormat: " + stringify(result.token?.format));
+    } catch (err) {
+      populateText("revealRiskFormat error: " + err);
     }
   };
 
@@ -724,6 +762,24 @@ export function createActions(
     }
   };
 
+  const logConversionEventLocation = async () => {
+    try {
+      const result = await Radar.logConversion({
+        name: "in_app_purchase",
+        metadata: { sku: "123456789" },
+      });
+      populateText(
+        "logConversionEventLocation: " +
+          stringify({
+            location: result.event?.location,
+            actualCreatedAt: result.event?.actualCreatedAt,
+          })
+      );
+    } catch (err) {
+      populateText("logConversionEventLocation error: " + err);
+    }
+  };
+
   const logConversionWithRevenue = async () => {
     try {
       const result = await Radar.logConversion({
@@ -862,8 +918,11 @@ export function createActions(
     trackOnceManual,
     trackOnceManualWithBeacons,
     trackVerified,
+    trackVerifiedIp,
+    trackVerifiedLevels,
     getVerifiedLocationToken,
     revealRisk,
+    revealRiskFormat,
     clearVerifiedLocationToken,
     setExpectedAddress,
     clearExpectedAddress,
@@ -908,6 +967,7 @@ export function createActions(
     getMatrix,
     logConversion,
     logConversionWithRevenue,
+    logConversionEventLocation,
     nativeSdkVersion,
     rnSdkVersion,
     getHost,

@@ -90,6 +90,27 @@ describe('calls native implementation', () => {
     expect(mockModule.trackOnce).toBeCalledWith(location);
   });
 
+  test('trackVerified', () => {
+    Radar.trackVerified();
+
+    expect(mockModule.trackVerified).toHaveBeenCalledTimes(1);
+    expect(mockModule.trackVerified).toBeCalledWith(null);
+  });
+
+  test('trackVerified with verificationLevel', () => {
+    const options = {
+      beacons: true,
+      desiredAccuracy: 'high',
+      reason: 'test',
+      transactionId: '123',
+      verificationLevel: 'ip',
+    };
+    Radar.trackVerified(options);
+
+    expect(mockModule.trackVerified).toHaveBeenCalledTimes(1);
+    expect(mockModule.trackVerified).toBeCalledWith(options);
+  });
+
 
   test('startTrackingEfficient', () => {
     Radar.startTrackingEfficient();

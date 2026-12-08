@@ -274,10 +274,8 @@ RCT_EXPORT_MODULE()
     if (autoHandleValue && autoHandleValue != [NSNull null]) {
         radarOptions.autoHandleNotificationDeepLinks = [autoHandleValue boolValue];
     }
-    id autoFailoverValue = options[@"trackVerifiedAutoFailover"];
-    if (autoFailoverValue && autoFailoverValue != [NSNull null]) {
-        radarOptions.trackVerifiedAutoFailover = [autoFailoverValue boolValue];
-    }
+    // `trackVerifiedAutoFailover` was removed in iOS SDK 4.1.0; failover is always on. The key is
+    // still accepted from JavaScript and ignored.
     id networkTimeoutValue = options[@"networkTimeoutInterval"];
     if (networkTimeoutValue && networkTimeoutValue != [NSNull null]) {
         radarOptions.networkTimeoutInterval = [networkTimeoutValue doubleValue];
@@ -292,7 +290,7 @@ RCT_EXPORT_MODULE()
 RCT_EXPORT_METHOD(initialize:(NSString *)publishableKey fraud:(BOOL)fraud options:(NSDictionary *)options) {
     _publishableKey = publishableKey; 
     [[NSUserDefaults standardUserDefaults] setObject:@"ReactNative" forKey:@"radar-xPlatformSDKType"];
-    [[NSUserDefaults standardUserDefaults] setObject:@"4.41.0" forKey:@"radar-xPlatformSDKVersion"];
+    [[NSUserDefaults standardUserDefaults] setObject:@"4.42.0" forKey:@"radar-xPlatformSDKVersion"];
     
     RadarInitializeOptions *radarOptions = [self radarInitializeOptionsFromDictionary:options];
     [Radar initializeWithPublishableKey:publishableKey options:radarOptions];
@@ -301,7 +299,7 @@ RCT_EXPORT_METHOD(initialize:(NSString *)publishableKey fraud:(BOOL)fraud option
 RCT_EXPORT_METHOD(initializeWithAuthToken:(NSString *)authToken fraud:(BOOL)fraud options:(NSDictionary *)options) {
     _publishableKey = nil;
     [[NSUserDefaults standardUserDefaults] setObject:@"ReactNative" forKey:@"radar-xPlatformSDKType"];
-    [[NSUserDefaults standardUserDefaults] setObject:@"4.41.0" forKey:@"radar-xPlatformSDKVersion"];
+    [[NSUserDefaults standardUserDefaults] setObject:@"4.42.0" forKey:@"radar-xPlatformSDKVersion"];
     RadarInitializeOptions *radarOptions = [self radarInitializeOptionsFromDictionary:options];
     [Radar initializeWithAuthToken:authToken options:radarOptions];
 }
@@ -572,30 +570,45 @@ RCT_EXPORT_METHOD(trackVerified:(NSDictionary *)optionsDict resolve:(RCTPromiseR
         return;
     }
 
-    BOOL beacons = NO;
-    RadarTrackingOptionsDesiredAccuracy desiredAccuracy = RadarTrackingOptionsDesiredAccuracyMedium;
-    NSString *reason = nil;
-    NSString *transactionId = nil;
+    RadarTrackVerifiedOptions *trackVerifiedOptions = [[RadarTrackVerifiedOptions alloc] init];
 
     if (optionsDict != nil) {
         NSNumber *beaconsNumber = optionsDict[@"beacons"];
         if (beaconsNumber != nil && [beaconsNumber isKindOfClass:[NSNumber class]]) {
-            beacons = [beaconsNumber boolValue];
+            trackVerifiedOptions.beacons = [beaconsNumber boolValue];
         }
 
         NSString *accuracy = optionsDict[@"desiredAccuracy"];
         if (accuracy != nil && [accuracy isKindOfClass:[NSString class]]) {
             NSString *lowerAccuracy = [accuracy lowercaseString];
             if ([lowerAccuracy isEqualToString:@"high"]) {
-                desiredAccuracy = RadarTrackingOptionsDesiredAccuracyHigh;
+                trackVerifiedOptions.desiredAccuracy = RadarTrackingOptionsDesiredAccuracyHigh;
             } else if ([lowerAccuracy isEqualToString:@"medium"]) {
-                desiredAccuracy = RadarTrackingOptionsDesiredAccuracyMedium;
+                trackVerifiedOptions.desiredAccuracy = RadarTrackingOptionsDesiredAccuracyMedium;
             } else if ([lowerAccuracy isEqualToString:@"low"]) {
-                desiredAccuracy = RadarTrackingOptionsDesiredAccuracyLow;
+                trackVerifiedOptions.desiredAccuracy = RadarTrackingOptionsDesiredAccuracyLow;
             }
         }
-        reason = optionsDict[@"reason"];
-        transactionId = optionsDict[@"transactionId"];
+
+        NSString *verificationLevel = optionsDict[@"verificationLevel"];
+        if (verificationLevel != nil && [verificationLevel isKindOfClass:[NSString class]]) {
+            NSString *lowerVerificationLevel = [verificationLevel lowercaseString];
+            if ([lowerVerificationLevel isEqualToString:@"ip"]) {
+                trackVerifiedOptions.verificationLevel = RadarVerificationLevelIp;
+            } else if ([lowerVerificationLevel isEqualToString:@"precise"]) {
+                trackVerifiedOptions.verificationLevel = RadarVerificationLevelPrecise;
+            }
+        }
+
+        NSString *reason = optionsDict[@"reason"];
+        if ([reason isKindOfClass:[NSString class]]) {
+            trackVerifiedOptions.reason = reason;
+        }
+
+        NSString *transactionId = optionsDict[@"transactionId"];
+        if ([transactionId isKindOfClass:[NSString class]]) {
+            trackVerifiedOptions.transactionId = transactionId;
+        }
     }
 
     __block RCTPromiseResolveBlock resolver = resolve;
@@ -616,7 +629,7 @@ RCT_EXPORT_METHOD(trackVerified:(NSDictionary *)optionsDict resolve:(RCTPromiseR
         rejecter = nil;
     };
 
-    [Radar trackVerifiedWithBeacons:beacons desiredAccuracy:desiredAccuracy reason:reason transactionId:transactionId completionHandler:completionHandler];
+    [Radar trackVerifiedWithOptions:trackVerifiedOptions completionHandler:completionHandler];
 }
 
 RCT_EXPORT_METHOD(isTrackingVerified:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject) {

@@ -192,6 +192,7 @@ extension RadarSDK.RadarLogType : Swift.Codable {
   @objc deinit
 }
 @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @objc(RadarVerifiedLocationToken) @objcMembers final public class RadarVerifiedLocationToken : ObjectiveC.NSObject {
+  @objc final public let format: RadarSDK.RadarResponseFormat
   @objc final public let user: RadarSDK.RadarUser?
   @objc final public let events: [RadarSDK.RadarEvent]?
   @objc final public let token: Swift.String?
@@ -201,6 +202,12 @@ extension RadarSDK.RadarLogType : Swift.Codable {
   @objc final public let failureReasons: [Swift.String]?
   @objc final public let _id: Swift.String?
   @objc final public let fullDict: [Swift.AnyHashable : Any]?
+  @objc final public var verificationLevel: RadarSDK.RadarVerificationLevel {
+    get
+  }
+  @objc final public var requiredVerificationLevel: RadarSDK.RadarVerificationLevel {
+    get
+  }
   @objc final public func dictionaryValue() -> [Swift.AnyHashable : Any]
   @objc deinit
 }
@@ -262,7 +269,6 @@ public struct RadarSyncedBeaconSnapshot {
   @objc public var autoLogNotificationConversions: Swift.Bool
   @objc public var autoHandleNotificationDeepLinks: Swift.Bool
   @objc public var silentPush: Swift.Bool
-  @objc public var trackVerifiedAutoFailover: Swift.Bool
   @objc public var networkTimeoutInterval: Foundation.TimeInterval
   @objc public var ipChangeDebounceInterval: Foundation.TimeInterval
   @objc override dynamic public init()
@@ -374,6 +380,8 @@ public struct RadarSyncedBeaconSnapshot {
   @objc func setStarted(_ started: Swift.Bool)
   @objc func startedInterval() -> Swift.Int32
   @objc func setStartedInterval(_ interval: Swift.Int32)
+  @objc func startedContinuousUpdates() -> Swift.Bool
+  @objc func setStartedContinuousUpdates(_ continuousUpdates: Swift.Bool)
   @objc func sending() -> Swift.Bool
   @objc func setSending(_ sending: Swift.Bool)
   @objc func timer() -> Foundation.Timer?
@@ -396,6 +404,35 @@ extension RadarSDK.Radar {
 extension RadarSDK.Radar {
   @objc public static func validateAddress(street: Swift.String, number: Swift.String, unit: Swift.String? = nil, city: Swift.String, stateCode: Swift.String, postalCode: Swift.String, countryCode: Swift.String, completionHandler: @escaping @Sendable (RadarSDK.RadarStatus, RadarSDK.RadarAddress?, RadarSDK.RadarAddressVerificationStatus) -> Swift.Void)
   @objc public static func validateAddress(addressLabel: Swift.String, unit: Swift.String? = nil, city: Swift.String, stateCode: Swift.String, postalCode: Swift.String, countryCode: Swift.String, completionHandler: @escaping @Sendable (RadarSDK.RadarStatus, RadarSDK.RadarAddress?, RadarSDK.RadarAddressVerificationStatus) -> Swift.Void)
+}
+@objc(RadarResponseFormat) public enum RadarResponseFormat : Swift.Int {
+  case jws = 0
+  case jwe = 1
+  case id = 2
+  public init?(rawValue: Swift.Int)
+  public typealias RawValue = Swift.Int
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+@objc(RadarVerificationLevel) public enum RadarVerificationLevel : Swift.Int {
+  case unknown = 0
+  case ip = 1
+  case precise = 2
+  public init?(rawValue: Swift.Int)
+  public typealias RawValue = Swift.Int
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+@_inheritsConvenienceInitializers @objc(RadarTrackVerifiedOptions) @objcMembers public class RadarTrackVerifiedOptions : ObjectiveC.NSObject {
+  @objc public var beacons: Swift.Bool
+  @objc public var desiredAccuracy: RadarSDK.RadarTrackingOptionsDesiredAccuracy
+  @objc public var reason: Swift.String?
+  @objc public var transactionId: Swift.String?
+  @objc public var verificationLevel: RadarSDK.RadarVerificationLevel
+  @objc override dynamic public init()
+  @objc deinit
 }
 @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @objc(RadarRouteDistance) @objcMembers final public class RadarRouteDistance : ObjectiveC.NSObject {
   @objc final public var value: Swift.Double {
@@ -622,6 +659,35 @@ extension RadarSDK.Radar {
   @objc final public func dictionaryValue() -> [Swift.AnyHashable : Any]
   @objc deinit
 }
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @objc(RadarEvent) @objcMembers final public class RadarEvent : ObjectiveC.NSObject {
+  @objc final public let _id: Swift.String
+  @objc final public let createdAt: Foundation.Date
+  @objc final public let actualCreatedAt: Foundation.Date?
+  @objc final public let live: Swift.Bool
+  @objc final public let type: RadarSDK.RadarEventType
+  @objc final public let conversionName: Swift.String?
+  @objc final public let geofence: RadarSDK.RadarGeofence?
+  @objc final public let place: RadarSDK.RadarPlace?
+  @objc final public let region: RadarSDK.RadarRegion?
+  @objc final public let beacon: RadarSDK.RadarBeacon?
+  @objc final public let trip: RadarSDK.RadarTrip?
+  @objc final public let fraud: RadarSDK.RadarFraud?
+  @objc final public let alternatePlaces: [RadarSDK.RadarPlace]?
+  @objc final public let verifiedPlace: RadarSDK.RadarPlace?
+  @objc final public let verification: RadarSDK.RadarEventVerification
+  @objc final public let confidence: RadarSDK.RadarEventConfidence
+  @objc final public let duration: Swift.Float
+  @objc final public let location: _LocationEssentials.CLLocation?
+  @objc final public let replayed: Swift.Bool
+  @objc final public var metadata: [Swift.AnyHashable : Any] {
+    @objc get
+  }
+  @objc override dynamic public init()
+  @objc(stringForType:) public static func string(for type: RadarSDK.RadarEventType) -> Swift.String?
+  @objc(arrayForEvents:) public static func array(for events: [RadarSDK.RadarEvent]?) -> [[Swift.AnyHashable : Any]]?
+  @objc final public func dictionaryValue() -> [Swift.AnyHashable : Any]
+  @objc deinit
+}
 @objc(RadarInAppMessage_Swift) @objcMembers final public class RadarInAppMessage_Swift : RadarSDK.RadarInAppMessage {
   public struct Text : Swift.Sendable {
     public var text: Swift.String
@@ -656,12 +722,13 @@ extension RadarSDK.Radar {
   @objc final public var expiresIn: Foundation.NSNumber? {
     @objc get
   }
-  @objc final public let risk: RadarSDK.RadarRevealRiskTokenRisk
-  @objc final public let network: RadarSDK.RadarRevealRiskTokenNetwork
-  @objc final public let device: RadarSDK.RadarRevealRiskTokenDevice
+  @objc final public let risk: RadarSDK.RadarRevealRiskTokenRisk?
+  @objc final public let network: RadarSDK.RadarRevealRiskTokenNetwork?
+  @objc final public let device: RadarSDK.RadarRevealRiskTokenDevice?
+  @objc final public let format: RadarSDK.RadarResponseFormat
+  public init(from decoder: any Swift.Decoder) throws
   @objc final public func dictionaryValue() -> [Swift.AnyHashable : Any]
   @objc deinit
-  public init(from decoder: any Swift.Decoder) throws
 }
 @objc(RadarRevealRiskLevel) public enum RadarRevealRiskLevel : Swift.Int, Swift.Sendable, Swift.Decodable {
   case none
@@ -817,6 +884,12 @@ extension RadarSDK.RadarInAppMessageDelegate : Swift.Sendable {}
 extension RadarSDK.RadarIndoorsActor : _Concurrency.GlobalActor {}
 extension RadarSDK.RadarDelegateActor : _Concurrency.GlobalActor {}
 extension RadarSDK.RadarDelegateHolder : Swift.Sendable {}
+extension RadarSDK.RadarVerificationLevel : Swift.Equatable {}
+extension RadarSDK.RadarVerificationLevel : Swift.Hashable {}
+extension RadarSDK.RadarVerificationLevel : Swift.RawRepresentable {}
+extension RadarSDK.RadarResponseFormat : Swift.Equatable {}
+extension RadarSDK.RadarResponseFormat : Swift.Hashable {}
+extension RadarSDK.RadarResponseFormat : Swift.RawRepresentable {}
 extension RadarSDK.RadarAddressConfidence : Swift.Equatable {}
 extension RadarSDK.RadarAddressConfidence : Swift.Hashable {}
 extension RadarSDK.RadarAddressConfidence : Swift.RawRepresentable {}
