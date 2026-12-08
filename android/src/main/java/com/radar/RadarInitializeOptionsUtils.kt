@@ -14,8 +14,6 @@ object RadarInitializeOptionsUtils {
         if (options == null) {
             return builder
         }
-        // `trackVerifiedAutoFailover` was removed in Android SDK 5.1.0; failover is always on.
-        // The key is still accepted from JavaScript and ignored.
         if (options.hasKey("networkTimeoutInterval") && !options.isNull("networkTimeoutInterval")) {
             builder.networkTimeout(options.getDouble("networkTimeoutInterval").toDuration(DurationUnit.SECONDS))
         }

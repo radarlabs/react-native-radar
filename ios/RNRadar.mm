@@ -274,8 +274,6 @@ RCT_EXPORT_MODULE()
     if (autoHandleValue && autoHandleValue != [NSNull null]) {
         radarOptions.autoHandleNotificationDeepLinks = [autoHandleValue boolValue];
     }
-    // `trackVerifiedAutoFailover` was removed in iOS SDK 4.1.0; failover is always on. The key is
-    // still accepted from JavaScript and ignored.
     id networkTimeoutValue = options[@"networkTimeoutInterval"];
     if (networkTimeoutValue && networkTimeoutValue != [NSNull null]) {
         radarOptions.networkTimeoutInterval = [networkTimeoutValue doubleValue];

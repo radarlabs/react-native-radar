@@ -606,11 +606,6 @@ export interface RadarInitializeOptions {
   silentPush?: boolean;
   autoLogNotificationConversions?: boolean;
   autoHandleNotificationDeepLinks?: boolean;
-  /**
-   * @deprecated Ignored. Both native SDKs removed this option (iOS 4.1.0, Android 5.1.0);
-   * `trackVerified` now always retries against the backup host.
-   */
-  trackVerifiedAutoFailover?: boolean;
   /** Request timeout in seconds for standard API calls. */
   networkTimeoutInterval?: number;
   /** Minimum interval in seconds between IP-change callbacks. 0 delivers every change. */
