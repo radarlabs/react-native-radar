@@ -1,5 +1,60 @@
 # Migration guides
 
+## 4.39.x to 4.42.0
+
+4.42.0 updates the Radar iOS SDK to `4.1.0` and the Radar Android SDK to `5.1.0`. These native versions have breaking changes. For more details, see the native migration guides:
+
+- iOS: [3.46.x to 4.0.0](https://github.com/radarlabs/radar-sdk-ios/blob/4.1.0/MIGRATION.md#346x-to-400) and [4.0.x to 4.1.0](https://github.com/radarlabs/radar-sdk-ios/blob/4.1.0/MIGRATION.md#40x-to-410)
+- Android: [4.3.x to 5.0.0](https://github.com/radarlabs/radar-sdk-android/blob/5.1.0/MIGRATION.md#43x-to-500) and [5.0.x to 5.1.0](https://github.com/radarlabs/radar-sdk-android/blob/5.1.0/MIGRATION.md#50x-to-510)
+
+### Breaking: `trackVerifiedAutoFailover` is removed
+
+- Remove `trackVerifiedAutoFailover` from your `Radar.initialize()` options. TypeScript code that sets it no longer compiles.
+- `Radar.trackVerified()` now always retries against a backup host, `api-verified.radar.com`, when the primary host does not return a response. A value of `false` that an older version saved does not turn off failover.
+- If your app limits which hosts it can reach or pins certificates, allow this host.
+
+### Breaking: verified and reveal risk token fields are optional
+
+Radar projects select a response format for `Radar.trackVerified()`, `Radar.startTrackingVerified()`, and `Radar.revealRisk()`. The new `format` field tells which format the server sent:
+
+| Format | Response | Backend handling |
+| --- | --- | --- |
+| `"jws"` | The full plaintext response, with a signed token when signing is configured | Keep your current integration, and verify signed tokens on your backend |
+| `"jwe"` | An encrypted token and clear response metadata | Decrypt and verify the token on your backend |
+| `"id"` | The evaluation `_id` only | Get the result on your backend with a secret API key |
+
+TypeScript changes:
+
+- `RadarVerifiedLocationToken.user`, `events`, `token`, `expiresAt`, `expiresIn`, and `passed` are now optional.
+- `RadarRevealRiskToken.risk`, `network`, and `device` are now optional.
+- `RadarRevealRiskToken.id` is removed. Use `RadarRevealRiskToken._id`. The `id` field was always `undefined`.
+- `RadarVerifiedLocationToken._id` is new.
+- `RadarEvent.actualCreatedAt` is now optional. Conversion events can leave it out.
+
+For `"jwe"` and `"id"` responses, `user`, `events`, `risk`, `network`, and `device` are `undefined`. For `"id"` responses, `token`, `expiresAt`, `expiresIn`, and `passed` are also `undefined`.
+
+Send the available `token` and `_id` to your backend, and make authorization decisions there. Do not use `passed` on the device as an authorization decision without backend verification.
+
+```ts
+// 4.39.x
+const { token } = await Radar.trackVerified();
+if (token.passed) {
+  await sendToBackend(token.token);
+}
+
+// 4.42.0
+const { token } = await Radar.trackVerified();
+await sendToBackend({ token: token?.token, _id: token?._id });
+```
+
+### Breaking: `Radar.startTrackingVerified()` does not support ID responses
+
+`Radar.startTrackingVerified()` supports `"jws"` and `"jwe"` responses only. If the server sends an `"id"` response while verified tracking is on, the SDK stops tracking and reports `ERROR_BAD_REQUEST` through `Radar.onError()`. A `Radar.trackVerified()` call that you make while verified tracking is on also gets `ERROR_BAD_REQUEST`. When verified tracking is off, `Radar.trackVerified()` and `Radar.revealRisk()` support `"id"` responses.
+
+### Android Fraud SDK
+
+The Expo plugin now adds `io.radar:sdk-fraud:1.3.1`. If your `android/app/build.gradle` has `io.radar:sdk-fraud:1.3.0`, change it to `1.3.1`, or run `npx expo prebuild --clean`.
+
 ## 3.x to <4.0>
 
 ### Breaking: Minimum dependency versions raised
