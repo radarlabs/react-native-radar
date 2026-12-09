@@ -2,7 +2,10 @@
 
 ## 4.39.x to 4.42.0
 
-4.42.0 updates the Radar iOS SDK to `4.1.0` and the Radar Android SDK to `5.1.0`. These native versions have breaking changes. For more details, see the [iOS migration guide](https://github.com/radarlabs/radar-sdk-ios/blob/master/MIGRATION.md#346x-to-400) and the [Android migration guide](https://github.com/radarlabs/radar-sdk-android/blob/master/MIGRATION.md#43x-to-500).
+4.42.0 updates the Radar iOS SDK to `4.1.0` and the Radar Android SDK to `5.1.0`. These native versions have breaking changes. For more details, see the native migration guides:
+
+- iOS: [3.46.x to 4.0.0](https://github.com/radarlabs/radar-sdk-ios/blob/4.1.0/MIGRATION.md#346x-to-400) and [4.0.x to 4.1.0](https://github.com/radarlabs/radar-sdk-ios/blob/4.1.0/MIGRATION.md#40x-to-410)
+- Android: [4.3.x to 5.0.0](https://github.com/radarlabs/radar-sdk-android/blob/5.1.0/MIGRATION.md#43x-to-500) and [5.0.x to 5.1.0](https://github.com/radarlabs/radar-sdk-android/blob/5.1.0/MIGRATION.md#50x-to-510)
 
 ### Breaking: `trackVerifiedAutoFailover` is removed
 
