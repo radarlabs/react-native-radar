@@ -1,11 +1,11 @@
-const { 
-  withInfoPlist, 
-  withDangerousMod,
+const {
+  withInfoPlist,
+  withXcodeProject,
   withAppDelegate,
   WarningAggregator,
 } = require("expo/config-plugins");
 import type { RadarPluginProps } from "./types";
-const fs = require('fs/promises');
+const fs = require('fs');
 const path = require('path');
 
 const NATIVE_SETUP_SENTINEL = "@generated react-native-radar nativeSetup";
@@ -117,68 +117,63 @@ function withRadarAppDelegate(config: any, args: RadarPluginProps) {
   });
 }
 
-function injectPodIfMissing(contents: string, podName: string): string {
-  if (contents.indexOf(`pod '${podName}'`) !== -1) {
-    return contents;
-  }
+// scripts/native-sdk-sync.mjs updates this pin.
+const IOS_FRAUD_VERSION = "1.6.0";
 
-  const targetMatch = /target '(\w+)' do/.exec(contents);
-  if (!targetMatch) {
-    return contents;
-  }
-
-  const targetStartIndex = targetMatch.index;
-  const targetEndIndex = contents.indexOf('end', targetStartIndex) + 3;
-  const targetBlock = contents.substring(targetStartIndex, targetEndIndex);
-
-  const updatedTargetBlock = targetBlock.replace(
-    /(target '(\w+)' do)/,
-    `$1\n  pod '${podName}', :path => '../node_modules/react-native-radar'`
-  );
-
-  return contents.replace(targetBlock, updatedTargetBlock);
+// RadarSDKMotion must match the RadarSDK version that Package.swift pins.
+function iosSdkVersion(): string {
+  const source = fs.readFileSync(path.join(__dirname, "../../Package.swift"), "utf8");
+  const match = /radar-sdk-ios-spm\.git", \.upToNextMinor\(from: "([^"]+)"\)/.exec(source);
+  if (!match) throw new Error("react-native-radar: could not read the RadarSDK version from Package.swift");
+  return match[1]!;
 }
 
-const FRAUD_LINK_SENTINEL = "# @generated react-native-radar fraud-link";
+// The React Native autolinker links only the ReactNativeRadar product, so the
+// optional SDKs are Swift packages of the app target.
+export function addSwiftPackageProduct(project: any, repositoryURL: string, version: string, productName: string) {
+  const objects = project.hash.project.objects;
+  const section = (isa: string) => (objects[isa] = objects[isa] ?? {});
+  const entries = (isa: string) =>
+    Object.entries(section(isa)).filter(([key]) => !key.endsWith("_comment")) as [string, any][];
 
-function injectFraudLinkPostInstall(contents: string): string {
-  if (contents.indexOf(FRAUD_LINK_SENTINEL) !== -1) {
-    return contents;
+  if (entries("XCSwiftPackageProductDependency").some(([, dep]) => dep.productName === productName)) {
+    return;
   }
 
-  const body = `    ${FRAUD_LINK_SENTINEL}
-    fraud_xcframework = File.expand_path(
-      '../node_modules/react-native-radar/ios/RadarSDKFraud.xcframework',
-      __dir__
-    )
-    if File.directory?(fraud_xcframework)
-      installer.aggregate_targets.each do |aggregate_target|
-        project = aggregate_target.user_project
-        next if project.nil?
-
-        project.native_targets.each do |native_target|
-          next unless native_target.product_type == 'com.apple.product-type.application'
-
-          link_phase = native_target.frameworks_build_phase
-          already_linked = link_phase.files.any? { |f|
-            f.display_name == 'RadarSDKFraud.xcframework' || f.display_name == 'RadarSDKFraud.framework'
-          }
-          next if already_linked
-
-          ref = project.frameworks_group.new_reference(fraud_xcframework)
-          link_phase.add_file_reference(ref)
-        end
-
-        project.save
-      end
-    end`;
-
-  const postInstallRegex = /(post_install\s+do\s+\|[^|]+\|\s*\n)/;
-  if (postInstallRegex.test(contents)) {
-    return contents.replace(postInstallRegex, `$1${body}\n`);
+  let packageRef: string | undefined = entries("XCRemoteSwiftPackageReference").find(
+    ([, ref]) => ref.repositoryURL === `"${repositoryURL}"`
+  )?.[0];
+  if (!packageRef) {
+    packageRef = project.generateUuid() as string;
+    const name = path.basename(repositoryURL, ".git");
+    section("XCRemoteSwiftPackageReference")[packageRef] = {
+      isa: "XCRemoteSwiftPackageReference",
+      repositoryURL: `"${repositoryURL}"`,
+      requirement: { kind: "upToNextMinorVersion", minimumVersion: version },
+    };
+    section("XCRemoteSwiftPackageReference")[`${packageRef}_comment`] = `XCRemoteSwiftPackageReference "${name}"`;
+    const projectObject = project.getFirstProject().firstProject;
+    projectObject.packageReferences = projectObject.packageReferences ?? [];
+    projectObject.packageReferences.push({ value: packageRef, comment: `XCRemoteSwiftPackageReference "${name}"` });
   }
 
-  return `${contents}\npost_install do |installer|\n${body}\nend\n`;
+  const productRef = project.generateUuid();
+  section("XCSwiftPackageProductDependency")[productRef] = {
+    isa: "XCSwiftPackageProductDependency",
+    package: packageRef,
+    productName,
+  };
+  section("XCSwiftPackageProductDependency")[`${productRef}_comment`] = productName;
+
+  const buildFile = project.generateUuid();
+  section("PBXBuildFile")[buildFile] = { isa: "PBXBuildFile", productRef, productRef_comment: productName };
+  section("PBXBuildFile")[`${buildFile}_comment`] = `${productName} in Frameworks`;
+
+  const target = project.getFirstTarget().firstTarget;
+  target.packageProductDependencies = target.packageProductDependencies ?? [];
+  target.packageProductDependencies.push({ value: productRef, comment: productName });
+  const frameworksPhase = project.pbxFrameworksBuildPhaseObj(project.getFirstTarget().uuid);
+  frameworksPhase.files.push({ value: buildFile, comment: `${productName} in Frameworks` });
 }
 
 export const withRadarIOS = (config: any, args: RadarPluginProps) => {
@@ -229,29 +224,25 @@ export const withRadarIOS = (config: any, args: RadarPluginProps) => {
   config = withRadarAppDelegate(config, args);
   
   if (args.addRadarSDKMotion || args.iosFraud) {
-    config = withDangerousMod(config, [
-      'ios',
-      async (config: { modRequest: { platformProjectRoot: any; }; }) => {
-        const filePath = path.join(config.modRequest.platformProjectRoot, 'Podfile');
-        const original = await fs.readFile(filePath, 'utf-8');
-        let contents = original;
-
-        if (args.addRadarSDKMotion) {
-          contents = injectPodIfMissing(contents, 'RadarSDKMotion');
-        }
-
-        if (args.iosFraud) {
-          contents = injectPodIfMissing(contents, 'RadarSDKFraud');
-          contents = injectFraudLinkPostInstall(contents);
-        }
-        
-        if (contents !== original) {
-          await fs.writeFile(filePath, contents);
-        }
-
-        return config;
-      },
-    ]);
+    config = withXcodeProject(config, (config: any) => {
+      if (args.addRadarSDKMotion) {
+        addSwiftPackageProduct(
+          config.modResults,
+          "https://github.com/radarlabs/radar-sdk-ios-spm.git",
+          iosSdkVersion(),
+          "RadarSDKMotion"
+        );
+      }
+      if (args.iosFraud) {
+        addSwiftPackageProduct(
+          config.modResults,
+          "https://github.com/radarlabs/radar-sdk-ios-fraud-spm.git",
+          IOS_FRAUD_VERSION,
+          "RadarSDKFraud"
+        );
+      }
+      return config;
+    });
   }
 
   return config;

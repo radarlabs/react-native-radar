@@ -38,11 +38,6 @@ lib/
 
 .vscode/
 
-# Do NOT ignore these - they're vendored dependencies
-!ios/RadarSDK.xcframework/**
-!ios/RadarSDKMotion.xcframework/**
-!ios/RadarSDKFraud.xcframework/**
-
 # AI semantic search index
 .ai-index/
 

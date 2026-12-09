@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,18 +33,27 @@ export function nextMinorVersion(version) {
   return `${major}.${minor + 1}.0`;
 }
 
-function frameworkVersion(root, name = "RadarSDK") {
-  const plistPath = path.join(
-    root,
-    `ios/${name}.xcframework/ios-arm64/${name}.framework/Info.plist`
-  );
-  const version = execFileSync(
-    "/usr/bin/plutil",
-    ["-extract", "CFBundleShortVersionString", "raw", plistPath],
-    { encoding: "utf8" }
-  ).trim();
-  parseStableVersion(version);
-  return version;
+// The iOS SDK pin is the radar-sdk-ios-spm rule in Package.swift.
+const iosSdkPattern =
+  /(radar-sdk-ios-spm\.git", \.upToNextMinor\(from: ")([^"]+)("\))/g;
+
+function iosVersion(root) {
+  const source = readFileSync(path.join(root, "Package.swift"), "utf8");
+  const match = [...source.matchAll(iosSdkPattern)];
+  if (match.length !== 1) throw new Error("Could not read the pinned iOS SDK version");
+  parseStableVersion(match[0][2]);
+  return match[0][2];
+}
+
+// The iOS Fraud pin is in the Expo config plugin, which adds the package to the app.
+const iosFraudPattern = /const IOS_FRAUD_VERSION = "([^"]+)";/g;
+
+function iosFraudVersion(root) {
+  const source = readFileSync(path.join(root, "plugin/src/withRadarIOS.ts"), "utf8");
+  const match = [...source.matchAll(iosFraudPattern)];
+  if (match.length !== 1) throw new Error("Could not read the pinned iOS Fraud SDK version");
+  parseStableVersion(match[0][1]);
+  return match[0][1];
 }
 
 function androidVersion(root) {
@@ -67,7 +75,7 @@ function platformPlan(current, target) {
 // Plans one release that moves each native SDK to its latest stable version.
 // A platform whose target is not newer keeps its current pin.
 export function planUpdate(targetIosVersion, targetAndroidVersion, root) {
-  const ios = platformPlan(frameworkVersion(root), targetIosVersion);
+  const ios = platformPlan(iosVersion(root), targetIosVersion);
   const android = platformPlan(androidVersion(root), targetAndroidVersion);
   const currentRnVersion = JSON.parse(
     readFileSync(path.join(root, "package.json"), "utf8")
@@ -224,7 +232,7 @@ export function planFraudUpdate(inputs, root) {
   const androidLatest = latestMavenVersion(inputs.androidFraudMetadata);
   const ios = fraudPlatformPlan(
     inputs.iosUpdate,
-    frameworkVersion(root, "RadarSDKFraud"),
+    iosFraudVersion(root),
     iosLatest.version,
     inputs.iosReleaseNotes
   );
@@ -291,22 +299,17 @@ export function describeFraudUpdate(fraudPlan) {
   ].join("\n");
 }
 
-export function applyIosFraudVersion(root, version, sha256) {
+export function applyIosVersion(root, version) {
   parseStableVersion(version);
-  if (!/^[0-9a-f]{64}$/.test(sha256 ?? "")) {
-    throw new Error(`${sha256} is not a sha256 digest`);
-  }
-  const scriptPath = path.join(root, "scripts/download-xcframeworks.sh");
+  replaceVersion(path.join(root, "Package.swift"), iosSdkPattern, `$1${version}$3`, 1);
+}
+
+export function applyIosFraudVersion(root, version) {
+  parseStableVersion(version);
   replaceVersion(
-    scriptPath,
-    /^DEFAULT_FRAUD_VERSION="[^"]+"$/gm,
-    `DEFAULT_FRAUD_VERSION="${version}"`,
-    1
-  );
-  replaceVersion(
-    scriptPath,
-    /^DEFAULT_FRAUD_SHA256="[^"]+"$/gm,
-    `DEFAULT_FRAUD_SHA256="${sha256}"`,
+    path.join(root, "plugin/src/withRadarIOS.ts"),
+    iosFraudPattern,
+    `const IOS_FRAUD_VERSION = "${version}";`,
     1
   );
 }
@@ -408,23 +411,17 @@ function main() {
   } else if (command === "describe-fraud") {
     // Reads the plan-fraud output from stdin.
     process.stdout.write(`${describeFraudUpdate(JSON.parse(readFileSync(0, "utf8")))}\n`);
+  } else if (command === "apply-ios-version") {
+    applyIosVersion(root, value);
   } else if (command === "apply-ios-fraud-version") {
-    // apply-ios-fraud-version <version> <sha256> [root]
-    const [, version, sha256, fraudRoot = process.cwd()] = process.argv.slice(2);
-    applyIosFraudVersion(fraudRoot, version, sha256);
+    applyIosFraudVersion(root, value);
   } else if (command === "apply-android-fraud-version") {
     applyAndroidFraudVersion(root, value);
   } else if (command === "check-event-types") {
-    const checkRoot = value ?? process.cwd();
+    // check-event-types <RadarEvent.h> [root]
     const missing = missingEventTypes(
-      readFileSync(
-        path.join(
-          checkRoot,
-          "ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework/Headers/RadarEvent.h"
-        ),
-        "utf8"
-      ),
-      readFileSync(path.join(checkRoot, "src/@types/types.ts"), "utf8")
+      readFileSync(value, "utf8"),
+      readFileSync(path.join(root, "src/@types/types.ts"), "utf8")
     );
     if (missing.length > 0) {
       throw new Error(
