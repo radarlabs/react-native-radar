@@ -46,7 +46,7 @@ sed_inplace "s/def radar_sdk_version = '(.+)'/def radar_sdk_version = '$android_
 echo " - Android complete"
 
 # update iOS RadarSDK version
-sed_inplace 's/s.dependency "RadarSDK", "(.+)"/s.dependency "RadarSDK", "'$ios_version'"/' Radar.podspec
+sed_inplace 's/(radar-sdk-ios-spm\.git", \.upToNextMinor\(from: ")[^"]+/\1'$ios_version'/' Package.swift
 echo " - iOS complete"
 
 ########################################################

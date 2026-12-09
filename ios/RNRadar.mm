@@ -288,7 +288,7 @@ RCT_EXPORT_MODULE()
 RCT_EXPORT_METHOD(initialize:(NSString *)publishableKey fraud:(BOOL)fraud options:(NSDictionary *)options) {
     _publishableKey = publishableKey; 
     [[NSUserDefaults standardUserDefaults] setObject:@"ReactNative" forKey:@"radar-xPlatformSDKType"];
-    [[NSUserDefaults standardUserDefaults] setObject:@"4.42.0" forKey:@"radar-xPlatformSDKVersion"];
+    [[NSUserDefaults standardUserDefaults] setObject:@"5.0.0" forKey:@"radar-xPlatformSDKVersion"];
     
     RadarInitializeOptions *radarOptions = [self radarInitializeOptionsFromDictionary:options];
     [Radar initializeWithPublishableKey:publishableKey options:radarOptions];
@@ -297,7 +297,7 @@ RCT_EXPORT_METHOD(initialize:(NSString *)publishableKey fraud:(BOOL)fraud option
 RCT_EXPORT_METHOD(initializeWithAuthToken:(NSString *)authToken fraud:(BOOL)fraud options:(NSDictionary *)options) {
     _publishableKey = nil;
     [[NSUserDefaults standardUserDefaults] setObject:@"ReactNative" forKey:@"radar-xPlatformSDKType"];
-    [[NSUserDefaults standardUserDefaults] setObject:@"4.42.0" forKey:@"radar-xPlatformSDKVersion"];
+    [[NSUserDefaults standardUserDefaults] setObject:@"5.0.0" forKey:@"radar-xPlatformSDKVersion"];
     RadarInitializeOptions *radarOptions = [self radarInitializeOptionsFromDictionary:options];
     [Radar initializeWithAuthToken:authToken options:radarOptions];
 }
@@ -560,10 +560,9 @@ RCT_EXPORT_METHOD(trackVerified:(NSDictionary *)optionsDict resolve:(RCTPromiseR
     if (!NSClassFromString(@"RadarSDKFraud")) {
         reject(@"ERROR_PLUGIN",
                @"trackVerified requires the RadarSDKFraud module. "
-               @"Set iosFraud: true in your react-native-radar Expo config plugin "
-               @"(or add `pod 'RadarSDKFraud', :path => '../node_modules/react-native-radar'` "
-               @"to your ios/Podfile manually), then re-run `npx expo prebuild --clean` "
-               @"and `pod install`.",
+               @"Set iosFraud: true in your react-native-radar Expo config plugin and re-run "
+               @"`npx expo prebuild --clean`. Without Expo, add the RadarSDKFraud product of "
+               @"https://github.com/radarlabs/radar-sdk-ios-fraud-spm to your app target in Xcode.",
                nil);
         return;
     }

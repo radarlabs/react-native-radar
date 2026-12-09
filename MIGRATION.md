@@ -1,5 +1,36 @@
 # Migration guides
 
+## 4.42.x to 5.0.0
+
+### Breaking: iOS supports only Swift Package Manager (SPM)
+
+The module does not contain the RadarSDK, RadarSDKMotion, and RadarSDKFraud xcframeworks now. Swift Package Manager gets RadarSDK from [radar-sdk-ios-spm](https://github.com/radarlabs/radar-sdk-ios-spm) when Xcode resolves packages. CocoaPods trunk is read-only, React Native 0.89 uses SPM by default for new apps, and React Native plans to remove CocoaPods support.
+
+`Radar.podspec` stays only so that autolinking finds the module. `pod install` stops with an error. The `RadarSDKMotion` and `RadarSDKFraud` podspecs are removed.
+
+Requirements:
+
+- React Native 0.88 or later.
+- Expo SDK 58 or later. In SDK 58, set `"experiments": { "swiftPackageManager": true }` in `app.json`.
+- All your other native modules must support SPM. An app cannot use SPM and CocoaPods together. For example, `@react-native-firebase` does not support React Native SPM yet. If you cannot move to SPM, stay on 4.x. 4.x continues to work.
+
+**Expo apps**
+
+1. Set `"experiments": { "swiftPackageManager": true }` in `app.json` (Expo SDK 58 only).
+2. Remove `ios.useFrameworks` from the `expo-build-properties` config. It applies only to CocoaPods.
+3. Run `npx expo prebuild --platform ios --clean`.
+
+The config plugin options do not change. `iosFraud: true` and `addRadarSDKMotion: true` now add the `RadarSDKFraud` and `RadarSDKMotion` Swift packages to your app target.
+
+**Apps without Expo**
+
+1. Run `npx react-native spm add --deintegrate` in your app. See the [React Native 0.89 release notes](https://reactnative.dev/blog/2026/12/09/react-native-0.89).
+2. If you used `pod 'RadarSDKMotion'` or `pod 'RadarSDKFraud'`, remove them. In Xcode, add the package to your app target and select the product (File > Add Package Dependencies):
+   - Motion: `https://github.com/radarlabs/radar-sdk-ios-spm`, product `RadarSDKMotion`. Use the same version rule as the `radar-sdk-ios-spm` line in `node_modules/react-native-radar/Package.swift`.
+   - Fraud: `https://github.com/radarlabs/radar-sdk-ios-fraud-spm`, product `RadarSDKFraud`. Use the version in `IOS_FRAUD_VERSION` in `node_modules/react-native-radar/plugin/build/withRadarIOS.js`, up to the next minor version.
+
+There are no API changes in this release. JavaScript and TypeScript code does not change.
+
 ## 4.39.x to 4.42.0
 
 4.42.0 updates the Radar iOS SDK to `4.1.0` and the Radar Android SDK to `5.1.0`. These native versions have breaking changes. For more details, see the native migration guides:

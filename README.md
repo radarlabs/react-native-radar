@@ -12,6 +12,10 @@ See the Radar overview documentation [here](https://radar.com/documentation).
 
 Then, see the Radar React Native module documentation [here](https://radar.com/documentation/sdk/react-native).
 
+## Requirements
+
+On iOS, the module supports only Swift Package Manager (SPM). It needs React Native 0.88 or later. Expo apps need Expo SDK 58 or later, with `experiments.swiftPackageManager` set to `true` in SDK 58. Version 5.0.0 removed CocoaPods support. See [MIGRATION.md](MIGRATION.md).
+
 ## Examples
 
 See an example app in `example/`.
