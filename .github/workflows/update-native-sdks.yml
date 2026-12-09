@@ -9,6 +9,10 @@ name: Prepare native SDK update
 # Fraud SDK of the same major version also opens a small patch-release PR on its
 # own, without the native API port. iOS Fraud is vendored, so it only moves with
 # the iOS SDK.
+#
+# The release workflows in radar-sdk-ios and radar-sdk-android send the
+# repository_dispatch events below when a stable release is published. Each run
+# posts its result to #core-sdk-gh-notifications.
 on:
   workflow_dispatch:
   repository_dispatch:
@@ -435,6 +439,7 @@ jobs:
 
       - name: Create or update draft pull request
         if: steps.release.outputs.status == 'update'
+        id: cpr
         uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
         with:
           token: ${{ github.token }}
@@ -477,3 +482,53 @@ jobs:
           labels: |
             native-sdk-update
             needs-human
+
+      # Posts when the pull request is opened or updated, and when the run fails.
+      # A run that finds no newer release posts nothing.
+      - name: Post the result to Slack
+        if: >-
+          failure() ||
+          steps.cpr.outputs.pull-request-operation == 'created' ||
+          steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CORE_SDK_WEBHOOK_URL }}
+          JOB_STATUS: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TYPE: ${{ github.event.action }}
+          EVENT_VERSION: ${{ github.event.client_payload.version }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OPERATION: ${{ steps.cpr.outputs.pull-request-operation }}
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+          RN_VERSION: ${{ steps.release.outputs.rn_version }}
+          PLATFORMS: ${{ steps.release.outputs.platforms }}
+          FRAUD_ONLY: ${{ steps.release.outputs.fraud_only }}
+          TARGET_ANDROID_FRAUD: ${{ steps.release.outputs.target_android_fraud }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          VALIDATION_OUTCOME: ${{ steps.validation.outcome }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "::warning::SLACK_CORE_SDK_WEBHOOK_URL is not set, so no Slack message was sent."
+            exit 0
+          fi
+          case "$EVENT_TYPE" in
+            ios-sdk-release) TRIGGER="Radar iOS SDK $EVENT_VERSION release" ;;
+            android-sdk-release) TRIGGER="Radar Android SDK $EVENT_VERSION release" ;;
+            *) TRIGGER="$EVENT_NAME by $ACTOR" ;;
+          esac
+          if [ "$JOB_STATUS" = failure ]; then
+            TEXT=":x: The React Native native SDK update failed. Trigger: $TRIGGER. <$RUN_URL|Workflow run>"
+          else
+            if [ "$OPERATION" = created ]; then ACTION=opened; else ACTION=updated; fi
+            if [ "$FRAUD_ONLY" = true ]; then
+              TITLE="React Native $RN_VERSION for Android Fraud SDK $TARGET_ANDROID_FRAUD"
+            else
+              TITLE="React Native $RN_VERSION for Radar $PLATFORMS"
+            fi
+            TEXT=":robot_face: Draft PR $ACTION: <$PR_URL|$TITLE>
+          Trigger: $TRIGGER
+          Claude: \`${CLAUDE_OUTCOME:-skipped}\` · Validation: \`$VALIDATION_OUTCOME\` · <$RUN_URL|Workflow run>"
+          fi
+          jq -n --arg text "$TEXT" '{text: $text}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
