@@ -14,9 +14,6 @@ object RadarInitializeOptionsUtils {
         if (options == null) {
             return builder
         }
-        if (options.hasKey("trackVerifiedAutoFailover") && !options.isNull("trackVerifiedAutoFailover")) {
-            builder.trackVerifiedAutoFailover(options.getBoolean("trackVerifiedAutoFailover"))
-        }
         if (options.hasKey("networkTimeoutInterval") && !options.isNull("networkTimeoutInterval")) {
             builder.networkTimeout(options.getDouble("networkTimeoutInterval").toDuration(DurationUnit.SECONDS))
         }

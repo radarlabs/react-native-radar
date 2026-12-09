@@ -66,12 +66,15 @@ export const PANELS: Panel[] = [
     title: "Verified",
     actions: [
       { title: "trackVerified", action: "trackVerified" },
+      { title: "trackVerifiedIp", action: "trackVerifiedIp" },
+      { title: "trackVerifiedLevels", action: "trackVerifiedLevels", variant: "secondary" },
       { title: "getVerifiedLocationToken", action: "getVerifiedLocationToken", variant: "secondary" },
       { title: "clearVerifiedLocationToken", action: "clearVerifiedLocationToken", variant: "destructive" },
       { title: "startTrackingVerified", action: "startTrackingVerified" },
       { title: "isTrackingVerified", action: "isTrackingVerified", variant: "secondary" },
       { title: "stopTrackingVerified", action: "stopTrackingVerified", variant: "destructive" },
       { title: "revealRisk", action: "revealRisk" },
+      { title: "revealRiskFormat", action: "revealRiskFormat", variant: "secondary" },
       { title: "setExpectedAddress", action: "setExpectedAddress" },
       { title: "clearExpectedAddress", action: "clearExpectedAddress", variant: "destructive" },
       { title: "trackVerifiedExpectedAddress", action: "trackVerifiedExpectedAddress" },
@@ -114,6 +117,7 @@ export const PANELS: Panel[] = [
     actions: [
       { title: "logConversion", action: "logConversion" },
       { title: "logConversion with revenue", action: "logConversionWithRevenue" },
+      { title: "logConversionEventLocation", action: "logConversionEventLocation", variant: "secondary" },
     ],
   },
   {

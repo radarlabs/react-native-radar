@@ -28,6 +28,7 @@ import io.radar.sdk.Radar;
 import io.radar.sdk.RadarAutocompleteSession;
 import io.radar.sdk.RadarTrackingOptions;
 import io.radar.sdk.RadarTrackingOptions.RadarTrackingOptionsForegroundService;
+import io.radar.sdk.RadarTrackVerifiedOptions;
 import io.radar.sdk.RadarTripOptions;
 import io.radar.sdk.RadarVerifiedReceiver;
 import io.radar.sdk.model.RadarAddress;
@@ -40,6 +41,7 @@ import io.radar.sdk.model.RadarRouteMatrix;
 import io.radar.sdk.model.RadarRoutes;
 import io.radar.sdk.model.RadarTrip;
 import io.radar.sdk.model.RadarUser;
+import io.radar.sdk.model.RadarVerificationLevel;
 import io.radar.sdk.model.RadarVerifiedLocationToken;
 import io.radar.sdk.model.RadarInAppMessage;
 import io.radar.sdk.RadarNotificationOptions;
@@ -337,7 +339,7 @@ public class RadarModuleImpl {
     private static final String FRAUD_MISSING_MESSAGE =
         "Radar fraud module is not on the classpath. Enable `androidFraud: true` " +
         "in the react-native-radar Expo plugin config, or add " +
-        "`implementation \"io.radar:sdk-fraud:1.3.0\"` to your android/app/build.gradle.";
+        "`implementation \"io.radar:sdk-fraud:1.3.1\"` to your android/app/build.gradle.";
 
     private static boolean isFraudModuleAvailable() {
         try {
@@ -354,32 +356,37 @@ public class RadarModuleImpl {
             return;
         }
 
-        boolean beaconsTrackingOption = false;
-        RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy accuracyLevel = RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.MEDIUM;
-        String reason = null;
-        String transactionId = null;
+        RadarTrackVerifiedOptions.Builder optionsBuilder = RadarTrackVerifiedOptions.builder();
 
         if (optionsMap != null) {
             if (optionsMap.hasKey("beacons")) {
-                beaconsTrackingOption = optionsMap.getBoolean("beacons");
+                optionsBuilder.beacons(optionsMap.getBoolean("beacons"));
             }
             if (optionsMap.hasKey("desiredAccuracy")) {
                 String desiredAccuracy = optionsMap.getString("desiredAccuracy").toLowerCase();
                 if (desiredAccuracy.equals("none")) {
-                    accuracyLevel = RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.NONE;
+                    optionsBuilder.desiredAccuracy(RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.NONE);
                 } else if (desiredAccuracy.equals("low")) {
-                    accuracyLevel = RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.LOW;
+                    optionsBuilder.desiredAccuracy(RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.LOW);
                 } else if (desiredAccuracy.equals("medium")) {
-                    accuracyLevel = RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.MEDIUM;
+                    optionsBuilder.desiredAccuracy(RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.MEDIUM);
                 } else if (desiredAccuracy.equals("high")) {
-                    accuracyLevel = RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.HIGH;
+                    optionsBuilder.desiredAccuracy(RadarTrackingOptions.RadarTrackingOptionsDesiredAccuracy.HIGH);
+                }
+            }
+            if (optionsMap.hasKey("verificationLevel") && !optionsMap.isNull("verificationLevel")) {
+                String verificationLevel = optionsMap.getString("verificationLevel").toLowerCase();
+                if (verificationLevel.equals("ip")) {
+                    optionsBuilder.verificationLevel(RadarVerificationLevel.IP);
+                } else if (verificationLevel.equals("precise")) {
+                    optionsBuilder.verificationLevel(RadarVerificationLevel.PRECISE);
                 }
             }
             if (optionsMap.hasKey("reason")) {
-                reason = optionsMap.getString("reason");
+                optionsBuilder.reason(optionsMap.getString("reason"));
             }
             if (optionsMap.hasKey("transactionId")) {
-                transactionId = optionsMap.getString("transactionId");
+                optionsBuilder.transactionId(optionsMap.getString("transactionId"));
             }
         }
 
@@ -408,7 +415,7 @@ public class RadarModuleImpl {
             }
         };
 
-        Radar.trackVerified(beaconsTrackingOption, accuracyLevel, reason, transactionId, trackCallback);
+        Radar.trackVerified(optionsBuilder.build(), trackCallback);
     }
 
 

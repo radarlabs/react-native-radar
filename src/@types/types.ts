@@ -11,11 +11,36 @@ export interface RadarTrackOnceOptions {
   beacons?: boolean;
 }
 
+/**
+ * The level of a verified location check.
+ * - `"precise"` uses the device location.
+ * - `"ip"` uses device, network, and IP signals, and the device location only when the app
+ *   already has location permission.
+ */
+export type RadarVerificationLevel = "ip" | "precise";
+
+/**
+ * The response format selected by the server for verified and reveal risk responses.
+ * - `"jws"` returns the full plaintext response, with a signed token when signing is configured.
+ * - `"jwe"` returns an encrypted token and clear response metadata.
+ * - `"id"` returns the evaluation `_id` only.
+ */
+export type RadarResponseFormat = "jws" | "jwe" | "id";
+
 export interface RadarTrackVerifiedOptions {
+  /** Ignored in an IP-only check. */
   beacons?: boolean;
+  /** Ignored in an IP-only check. */
   desiredAccuracy?: RadarTrackingOptionsDesiredAccuracy;
   reason?: string;
   transactionId?: string;
+  /**
+   * The level of check to run. Defaults to `"precise"`, which always uses the device location.
+   * `"ip"` uses the device location when the app already has location permission; otherwise it
+   * runs an IP-only check, with no location request and no permission prompt. An IP-only check
+   * ignores `beacons` and `desiredAccuracy`. The token's `verificationLevel` tells which check ran.
+   */
+  verificationLevel?: RadarVerificationLevel;
 }
 
 /**
@@ -208,12 +233,36 @@ export interface RadarVerifiedTrackingOptions {
 }
 
 export interface RadarVerifiedLocationToken {
-  user: RadarUser;
-  events: RadarEvent[];
-  token: string;
-  expiresAt: Date;
-  expiresIn: number;
-  passed: boolean;
+  /** Available for `"jws"` responses. */
+  user?: RadarUser;
+  /** Available for `"jws"` responses. */
+  events?: RadarEvent[];
+  /**
+   * The response token. Relay it to your backend for verification. `"jwe"` tokens must first be
+   * decrypted by your backend. Unavailable for `"id"` responses.
+   */
+  token?: string;
+  /** Unavailable for `"id"` responses. */
+  expiresAt?: Date;
+  /** Unavailable for `"id"` responses. */
+  expiresIn?: number;
+  /**
+   * Whether the evaluation passed. Unavailable for `"id"` responses. Authorization decisions
+   * require backend verification.
+   */
+  passed?: boolean;
+  /** The evaluation ID. For `"id"` responses, relay it to your backend for verification. */
+  _id?: string;
+  /** The response format selected by the server. */
+  format?: RadarResponseFormat;
+  /** The level of the check that ran. Only present when the server returns it. */
+  verificationLevel?: RadarVerificationLevel;
+  /**
+   * The level that the app must run next. `"precise"` means that the app must run a precise
+   * check. Absent means that no step-up is required. Use this field, not `passed`, to decide on
+   * a step-up. Your backend must verify the result.
+   */
+  requiredVerificationLevel?: RadarVerificationLevel;
 }
 
 export interface RadarGetDistanceOptions {
@@ -496,13 +545,19 @@ export interface RadarRevealRiskTokenDevice {
 }
 
 export interface RadarRevealRiskToken {
-  id: string;
-  risk: RadarRevealRiskTokenRisk;
-  network: RadarRevealRiskTokenNetwork;
-  device: RadarRevealRiskTokenDevice;
+  /** The evaluation ID. For `"id"` responses, relay it to your backend for verification. */
+  _id?: string;
+  /** Available for `"jws"` responses. */
+  risk?: RadarRevealRiskTokenRisk;
+  /** Available for `"jws"` responses. */
+  network?: RadarRevealRiskTokenNetwork;
+  /** Available for `"jws"` responses. */
+  device?: RadarRevealRiskTokenDevice;
   token?: string;
   expiresAt?: Date;
   expiresIn?: number;
+  /** The response format selected by the server. */
+  format?: RadarResponseFormat;
 }
 
 export interface RadarRevealRiskCallback {
@@ -554,8 +609,6 @@ export interface RadarInitializeOptions {
   silentPush?: boolean;
   autoLogNotificationConversions?: boolean;
   autoHandleNotificationDeepLinks?: boolean;
-  /** Enables automatic failover for trackVerified requests. Defaults to true. */
-  trackVerifiedAutoFailover?: boolean;
   /** Request timeout in seconds for standard API calls. */
   networkTimeoutInterval?: number;
   /** Minimum interval in seconds between IP-change callbacks. 0 delivers every change. */
@@ -848,11 +901,13 @@ export interface RadarEvent {
   beacon?: RadarBeacon;
   trip?: RadarTrip;
   alternatePlaces?: RadarPlace[];
+  /** Absent when the event has no location, for example for conversion events. */
   location?: RadarCoordinate;
   metadata?: RadarMetadata;
   replayed?: boolean;
   createdAt: string;
-  actualCreatedAt: string;
+  /** Absent when the server does not return it, for example for conversion events. */
+  actualCreatedAt?: string;
   fraud?: RadarFraud;
 }
 
