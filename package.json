@@ -3,7 +3,7 @@
   "description": "React Native module for Radar, the leading geofencing and location tracking platform",
   "homepage": "https://radar.com",
   "license": "Apache-2.0",
-  "version": "4.42.0",
+  "version": "5.0.0",
   "main": "dist/index.js",
   "files": [
     "dist",
@@ -11,7 +11,8 @@
     "android",
     "ios",
     "plugin/build",
-    "*.podspec",
+    "Radar.podspec",
+    "Package.swift",
     "react-native.config.js",
     "app.plugin.js",
     "plugin/build",
@@ -38,9 +39,9 @@
     "check-latest-tag": "node ./scripts/check-latest-tag.cjs",
     "check-beta-tag": "node ./scripts/check-beta-tag.cjs",
     "build-plugin": "tsc --build plugin/",
-    "test:expo-background-modes": "npm run build-plugin && node --test scripts/tests/expo-background-modes.test.cjs",
+    "test:expo-background-modes": "npm run build-plugin && node --test scripts/tests/expo-background-modes.test.cjs scripts/tests/expo-swift-packages.test.cjs",
     "build": "tsc",
-    "test:native-sdk-sync": "node --test scripts/tests/native-sdk-sync.test.mjs scripts/tests/ios-notification-bridges.test.mjs",
+    "test:native-sdk-sync": "node --test scripts/tests/native-sdk-sync.test.mjs",
     "test:map-loading": "node --test scripts/tests/map-loading.test.cjs",
     "setup": "npm rebuild fsevents --ignore-scripts=false"
   },
@@ -63,7 +64,7 @@
     "@maplibre/maplibre-react-native": "^11.0.0",
     "expo": ">=43.0.5",
     "react": ">= 19.1.0",
-    "react-native": ">= 0.80.0",
+    "react-native": ">= 0.88.0",
     "react-native-safe-area-context": "^5.6.2"
   },
   "peerDependenciesMeta": {
@@ -129,5 +130,8 @@
         "NativeRadar": "RNRadar"
       }
     }
+  },
+  "swiftpmConfig": {
+    "name": "ReactNativeRadar"
   }
 }

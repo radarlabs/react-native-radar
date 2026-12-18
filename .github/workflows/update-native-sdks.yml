@@ -24,7 +24,6 @@ permissions:
 
 jobs:
   update-native-sdks:
-    # Xcode 26.6 requires macOS Tahoe; keep the runner and Xcode pin together.
     runs-on: macos-26
     timeout-minutes: 120
 
@@ -116,7 +115,6 @@ jobs:
             echo "old_ios_fraud=$(jq -r '.ios.current' <<< "$FRAUD_PLAN")"
             echo "target_ios_fraud=$(jq -r '.ios.target' <<< "$FRAUD_PLAN")"
             echo "ios_fraud_update=$(jq -r '.ios.update' <<< "$FRAUD_PLAN")"
-            echo "ios_fraud_sha256=$(jq -r '.ios.sha256 // ""' <<< "$FRAUD_PLAN")"
             echo "old_android_fraud=$(jq -r '.android.current' <<< "$FRAUD_PLAN")"
             echo "target_android_fraud=$(jq -r '.android.target' <<< "$FRAUD_PLAN")"
             echo "android_fraud_update=$(jq -r '.android.update' <<< "$FRAUD_PLAN")"
@@ -149,7 +147,6 @@ jobs:
           ANDROID_UPDATE: ${{ steps.release.outputs.android_update }}
           TARGET_IOS_FRAUD: ${{ steps.release.outputs.target_ios_fraud }}
           IOS_FRAUD_UPDATE: ${{ steps.release.outputs.ios_fraud_update }}
-          IOS_FRAUD_SHA256: ${{ steps.release.outputs.ios_fraud_sha256 }}
           TARGET_ANDROID_FRAUD: ${{ steps.release.outputs.target_android_fraud }}
           ANDROID_FRAUD_UPDATE: ${{ steps.release.outputs.android_fraud_update }}
         run: |
@@ -162,39 +159,38 @@ jobs:
             node scripts/native-sdk-sync.mjs apply-android-fraud-version "$TARGET_ANDROID_FRAUD" "$GITHUB_WORKSPACE"
           fi
           if [ "$IOS_UPDATE" = true ]; then
-            # Match the compiler used for the 4.35/4.36 bundles. Swift 6.2.4
-            # emits colliding checked/unsafe notification continuation symbols.
-            sudo xcode-select -switch /Applications/Xcode_26.6.app
-            xcodebuild -version
-            xcrun swiftc --version
-            SKIP_FRAUD=true
-            if [ "$IOS_FRAUD_UPDATE" = true ]; then
-              # Moves the download script's default pin, which the download below uses.
-              node scripts/native-sdk-sync.mjs apply-ios-fraud-version "$TARGET_IOS_FRAUD" "$IOS_FRAUD_SHA256" "$GITHUB_WORKSPACE"
-              SKIP_FRAUD=false
-            fi
-            SDK_SOURCE_DIR="$SYNC_ROOT/upstream-ios" \
-              SKIP_FRAUD="$SKIP_FRAUD" \
-              scripts/download-xcframeworks.sh "$TARGET_IOS"
-            node scripts/check-ios-notification-bridges.mjs "$GITHUB_WORKSPACE"
+            node scripts/native-sdk-sync.mjs apply-ios-version "$TARGET_IOS" "$GITHUB_WORKSPACE"
+          fi
+          if [ "$IOS_FRAUD_UPDATE" = true ]; then
+            node scripts/native-sdk-sync.mjs apply-ios-fraud-version "$TARGET_IOS_FRAUD" "$GITHUB_WORKSPACE"
           fi
 
       - name: Collect native API changes
         if: steps.release.outputs.status == 'update' && steps.release.outputs.fraud_only != 'true'
         env:
+          OLD_IOS: ${{ steps.release.outputs.old_ios }}
+          TARGET_IOS: ${{ steps.release.outputs.target_ios }}
           OLD_ANDROID: ${{ steps.release.outputs.old_android }}
           TARGET_ANDROID: ${{ steps.release.outputs.target_android }}
         run: |
           set -euo pipefail
           # The release notes were collected while resolving the releases.
           CHANGES="$SYNC_ROOT/api-changes"
-          # Diff the vendored framework's public interface, which is exactly what
-          # RNRadar.mm can call. Intent-to-add makes new headers show up.
-          HEADERS=ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework/Headers
-          git add --intent-to-add "$HEADERS"
-          git diff -- "$HEADERS" ":(exclude)$HEADERS/RadarSDK-Swift.h" > "$CHANGES/objc-headers.diff"
-          git diff -- "$HEADERS/RadarSDK-Swift.h" > "$CHANGES/swift-header.diff"
-          git reset --quiet -- "$HEADERS"
+          # Diff the public headers of the framework that SPM downloads, which is
+          # exactly what RNRadar.mm can call.
+          for VERSION in "$OLD_IOS" "$TARGET_IOS"; do
+            mkdir -p "$SYNC_ROOT/ios-sdk/$VERSION"
+            curl -fsSL -o "$SYNC_ROOT/ios-sdk/$VERSION.zip" \
+              "https://github.com/radarlabs/radar-sdk-ios/releases/download/$VERSION/RadarSDK.xcframework.zip"
+            unzip -q "$SYNC_ROOT/ios-sdk/$VERSION.zip" -d "$SYNC_ROOT/ios-sdk/$VERSION"
+          done
+          HEADERS=RadarSDK.xcframework/ios-arm64/RadarSDK.framework/Headers
+          OLD_HEADERS="$SYNC_ROOT/ios-sdk/$OLD_IOS/$HEADERS"
+          NEW_HEADERS="$SYNC_ROOT/ios-sdk/$TARGET_IOS/$HEADERS"
+          # diff exits 1 when the files differ.
+          diff -ruN -x RadarSDK-Swift.h "$OLD_HEADERS" "$NEW_HEADERS" > "$CHANGES/objc-headers.diff" || true
+          diff -uN "$OLD_HEADERS/RadarSDK-Swift.h" "$NEW_HEADERS/RadarSDK-Swift.h" > "$CHANGES/swift-header.diff" || true
+          cp "$NEW_HEADERS/RadarEvent.h" "$SYNC_ROOT/RadarEvent.h"
           # Android ships no headers; its public API is Radar.kt and the models.
           git -C "$SYNC_ROOT/upstream-android" diff "$OLD_ANDROID" "$TARGET_ANDROID" -- \
             sdk/src/main/java/io/radar/sdk/Radar.kt \
@@ -234,7 +230,7 @@ jobs:
             them before exploring anything else:
             - ios-release-notes.md and android-release-notes.md: customer-facing notes for every
               release in each range.
-            - objc-headers.diff: changes to the vendored iOS framework's Objective-C headers.
+            - objc-headers.diff: changes to the iOS framework's Objective-C headers.
             - swift-header.diff: changes to the generated RadarSDK-Swift.h. Most of it is internal
               Objective-C to Swift migration that keeps the same API; look only for new methods,
               properties, and enum cases.
@@ -346,7 +342,10 @@ jobs:
         run: |
           set -euo pipefail
           npm run test:native-sdk-sync
-          node scripts/native-sdk-sync.mjs check-event-types "$GITHUB_WORKSPACE"
+          # A Fraud-only run does not download the iOS headers.
+          if [ -f "$SYNC_ROOT/RadarEvent.h" ]; then
+            node scripts/native-sdk-sync.mjs check-event-types "$SYNC_ROOT/RadarEvent.h" "$GITHUB_WORKSPACE"
+          fi
           npm run typecheck
           npm run build-all
           npm test -- --runInBand
@@ -369,7 +368,7 @@ jobs:
           set -euo pipefail
           {
             if [ "$IOS_UPDATE" = true ]; then
-              echo "- Updates the vendored Radar iOS SDK from \`$OLD_IOS\` to [\`$TARGET_IOS\`]($IOS_RELEASE_URL)."
+              echo "- Updates the Radar iOS SDK in Package.swift from \`$OLD_IOS\` to [\`$TARGET_IOS\`]($IOS_RELEASE_URL)."
             else
               echo "- Radar iOS SDK stays at \`$OLD_IOS\` (latest stable release)."
             fi

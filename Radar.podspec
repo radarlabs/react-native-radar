@@ -1,26 +1,8 @@
-require "json"
-
-package = JSON.parse(File.read(File.join(__dir__, "package.json")))
-
-Pod::Spec.new do |s|
-  s.name         = "Radar"
-  s.version      = package["version"]
-  s.summary      = package["description"]
-  s.homepage     = "https://github.com/radarlabs/react-native-radar"
-  s.license      = package["license"]
-  s.authors      = "radarlabs"
-
-  s.platforms    = { :ios => min_ios_version_supported }
-  s.source       = { :git => "https://github.com/radarlabs/react-native-radar.git/react-native-radar.git", :tag => "#{s.version}" }
-
-  s.source_files = "ios/*.{h,m,mm,cpp}"
-  s.private_header_files = "ios/*.h"
-
-  s.vendored_frameworks = "ios/RadarSDK.xcframework"
-
-  s.pod_target_xcconfig = {
-    'FRAMEWORK_SEARCH_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/ios/RadarSDK.xcframework/ios-arm64" "${PODS_TARGET_SRCROOT}/ios/RadarSDK.xcframework/ios-arm64_x86_64-simulator"'
-  }
-
- install_modules_dependencies(s)
-end
+# React Native and Expo autolinking find an iOS library only through its podspec.
+# react-native-radar supports only Swift Package Manager on iOS (see Package.swift),
+# so this podspec stops `pod install`.
+raise Pod::Informative, <<~MSG
+  react-native-radar 5.0.0 and later support only Swift Package Manager on iOS.
+  Move your app to Swift Package Manager (React Native 0.88 or later), or stay on react-native-radar 4.x.
+  See https://github.com/radarlabs/react-native-radar/blob/master/MIGRATION.md
+MSG

@@ -8,6 +8,7 @@ import {
   applyAndroidFraudVersion,
   applyAndroidVersion,
   applyIosFraudVersion,
+  applyIosVersion,
   applyReactNativeVersion,
   compareStableVersions,
   describeFraudUpdate,
@@ -25,12 +26,15 @@ import {
 const LINKED_EXAMPLE_LOCK =
   '{"packages":{"..":{"version":"4.36.2"},"node_modules/react-native-radar":{"version":"4.36.2"}}}\n';
 
+const PACKAGE_SWIFT =
+  '.package(url: "https://github.com/radarlabs/radar-sdk-ios-spm.git", .upToNextMinor(from: "3.40.0")),\n';
+const PLUGIN_IOS = 'const IOS_FRAUD_VERSION = "1.2.0";\n';
+
 function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
   const root = mkdtempSync(path.join(tmpdir(), "native-sdk-sync-test-"));
   for (const directory of [
     "src",
-    "ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework",
-    "ios/RadarSDKFraud.xcframework/ios-arm64/RadarSDKFraud.framework",
+    "ios",
     "example",
     "scripts",
     "plugin/src",
@@ -53,24 +57,8 @@ function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
     path.join(root, "example/package-lock.json"),
     exampleLock
   );
-  writeFileSync(
-    path.join(
-      root,
-      "ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework/Info.plist"
-    ),
-    '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>3.40.0</string></dict></plist>\n'
-  );
-  writeFileSync(
-    path.join(
-      root,
-      "ios/RadarSDKFraud.xcframework/ios-arm64/RadarSDKFraud.framework/Info.plist"
-    ),
-    '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>1.2.0</string></dict></plist>\n'
-  );
-  writeFileSync(
-    path.join(root, "scripts/download-xcframeworks.sh"),
-    `DEFAULT_FRAUD_VERSION="1.2.0"\nDEFAULT_FRAUD_SHA256="${"a".repeat(64)}"\nFRAUD_VERSION="\${2:-$DEFAULT_FRAUD_VERSION}"\n`
-  );
+  writeFileSync(path.join(root, "Package.swift"), PACKAGE_SWIFT);
+  writeFileSync(path.join(root, "plugin/src/withRadarIOS.ts"), PLUGIN_IOS);
   writeFileSync(
     path.join(root, "plugin/src/withRadarAndroid.ts"),
     "if (buildGradle.includes('io.radar:sdk-fraud:')) {}\n'    implementation \"io.radar:sdk-fraud:1.2.0\"';\n"
@@ -437,14 +425,23 @@ test("fails when release notes require an unreleased Fraud SDK", () => {
   );
 });
 
-test("updates the iOS Fraud download pin", () => {
+test("updates the iOS SDK pin in Package.swift", () => {
   const root = fixtureRoot();
-  applyIosFraudVersion(root, "1.6.0", FRAUD_SHA);
+  applyIosVersion(root, "3.41.0");
   assert.equal(
-    readFileSync(path.join(root, "scripts/download-xcframeworks.sh"), "utf8"),
-    `DEFAULT_FRAUD_VERSION="1.6.0"\nDEFAULT_FRAUD_SHA256="${FRAUD_SHA}"\nFRAUD_VERSION="\${2:-$DEFAULT_FRAUD_VERSION}"\n`
+    readFileSync(path.join(root, "Package.swift"), "utf8"),
+    PACKAGE_SWIFT.replace("3.40.0", "3.41.0")
   );
-  assert.throws(() => applyIosFraudVersion(root, "1.6.0", "abc"), /not a sha256/);
+  assert.throws(() => applyIosVersion(root, "3.41.0-beta.1"));
+});
+
+test("updates the iOS Fraud pin in the Expo config plugin", () => {
+  const root = fixtureRoot();
+  applyIosFraudVersion(root, "1.6.0");
+  assert.equal(
+    readFileSync(path.join(root, "plugin/src/withRadarIOS.ts"), "utf8"),
+    'const IOS_FRAUD_VERSION = "1.6.0";\n'
+  );
 });
 
 test("updates both Android Fraud SDK markers", () => {

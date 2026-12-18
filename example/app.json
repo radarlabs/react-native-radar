@@ -47,7 +47,7 @@
           "iosBackgroundMode": true,
           "androidFraud": true,
           "androidBackgroundPermission": true,
-          "addRadarSDKMotion": false,
+          "addRadarSDKMotion": true,
           "androidActivityRecognition": true,
           "androidForegroundService": true
         }
@@ -60,8 +60,7 @@
         {
           "ios": {
             "deploymentTarget": "16.4",
-            "enableSceneSupport": true,
-            "useFrameworks": "static"
+            "enableSceneSupport": true
           },
           "android": {
             "enableShrinkResourcesInReleaseBuilds": true,
@@ -84,6 +83,9 @@
       "eas": {
         "projectId": "caf6acc9-b3c5-4d95-af29-fd017a05abb8"
       }
+    },
+    "experiments": {
+      "swiftPackageManager": true
     }
   }
 }

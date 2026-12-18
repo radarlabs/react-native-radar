@@ -1,0 +1,331 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/Package.swift b/node_modules/@maplibre/maplibre-react-native/Package.swift
+new file mode 100644
+index 0000000..e8426b8
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/Package.swift
+@@ -0,0 +1,166 @@
++// swift-tools-version: 6.0
++// AUTO-SCAFFOLDED by react-native spm scaffold — safe to edit & commit via patch-package.
++// AUTO-SCAFFOLDED-VERSION: 20
++// Cache slot: 0.88.2/dual-flavor
++// Edit the contents below if needed and re-run `npx patch-package <dep-name>`
++// to persist across `npm install`. To regenerate from the podspec, remove
++// this file (or just this marker) and re-run `npx react-native spm scaffold`.
++//
++// Package references are plain relative paths, computed when this file was
++// scaffolded. They stay correct because the file is re-scaffolded per app
++// and cache slot, and any node_modules relayout reinstalls this package
++// (dropping the file) anyway.
++
++import PackageDescription
++
++let package = Package(
++    name: "MapLibreReactNative",
++    platforms: [.iOS("16.4")],
++    products: [
++        .library(name: "MapLibreReactNative", targets: ["MapLibreReactNative"]),
++    ],
++    dependencies: [
++        .package(name: "ReactNative", path: "../../../../xcframeworks"),
++        .package(name: "React-GeneratedCode", path: "../../../ios"),
++        .package(url: "https://github.com/maplibre/maplibre-gl-native-distribution", exact: "6.31.0"),
++    ],
++    targets: [
++        .target(
++            name: "MapLibreReactNative",
++            dependencies: [.product(name: "ReactHeaders", package: "ReactNative"), .product(name: "ReactNativeHeaders", package: "ReactNative"), .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"), .product(name: "ReactAppHeaders", package: "React-GeneratedCode"), .product(name: "MapLibre", package: "maplibre-gl-native-distribution")],
++            path: ".",
++            sources: [
++                "ios/components/ViewManager.h",
++                "ios/components/ViewManager.m",
++                "ios/components/annotations/callout/MLRNCallout.h",
++                "ios/components/annotations/callout/MLRNCallout.m",
++                "ios/components/annotations/callout/MLRNCalloutComponentView.h",
++                "ios/components/annotations/callout/MLRNCalloutComponentView.mm",
++                "ios/components/annotations/point-annotation/MLRNPointAnnotation.h",
++                "ios/components/annotations/point-annotation/MLRNPointAnnotation.m",
++                "ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.h",
++                "ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm",
++                "ios/components/camera/CameraEasing.h",
++                "ios/components/camera/CameraStop.h",
++                "ios/components/camera/CameraStop.m",
++                "ios/components/camera/CameraUpdateItem.h",
++                "ios/components/camera/CameraUpdateItem.m",
++                "ios/components/camera/CameraUpdateQueue.h",
++                "ios/components/camera/CameraUpdateQueue.m",
++                "ios/components/camera/MLRNCamera.h",
++                "ios/components/camera/MLRNCamera.m",
++                "ios/components/camera/MLRNCameraComponentView.h",
++                "ios/components/camera/MLRNCameraComponentView.mm",
++                "ios/components/camera/MLRNCameraManager.h",
++                "ios/components/camera/MLRNCameraManager.m",
++                "ios/components/camera/MLRNCameraModule.h",
++                "ios/components/camera/MLRNCameraModule.mm",
++                "ios/components/images/MLRNImageLoader.h",
++                "ios/components/images/MLRNImageLoader.m",
++                "ios/components/images/MLRNImageQueue.h",
++                "ios/components/images/MLRNImageQueue.m",
++                "ios/components/images/MLRNImageQueueOperation.h",
++                "ios/components/images/MLRNImageQueueOperation.m",
++                "ios/components/images/MLRNImages.h",
++                "ios/components/images/MLRNImages.m",
++                "ios/components/images/MLRNImagesComponentView.h",
++                "ios/components/images/MLRNImagesComponentView.mm",
++                "ios/components/images/MLRNImagesModule.h",
++                "ios/components/images/MLRNImagesModule.mm",
++                "ios/components/layer/MLRNLayer.h",
++                "ios/components/layer/MLRNLayer.m",
++                "ios/components/layer/MLRNLayerComponentView.h",
++                "ios/components/layer/MLRNLayerComponentView.mm",
++                "ios/components/layer/style/MLRNStyle.h",
++                "ios/components/layer/style/MLRNStyle.m",
++                "ios/components/layer/style/MLRNStyleValue.h",
++                "ios/components/layer/style/MLRNStyleValue.m",
++                "ios/components/map-view/MLRNMapTouchEvent.h",
++                "ios/components/map-view/MLRNMapTouchEvent.m",
++                "ios/components/map-view/MLRNMapView.h",
++                "ios/components/map-view/MLRNMapView.m",
++                "ios/components/map-view/MLRNMapViewComponentView.h",
++                "ios/components/map-view/MLRNMapViewComponentView.mm",
++                "ios/components/map-view/MLRNMapViewManager.h",
++                "ios/components/map-view/MLRNMapViewManager.m",
++                "ios/components/map-view/MLRNMapViewModule.h",
++                "ios/components/map-view/MLRNMapViewModule.mm",
++                "ios/components/sources/MLRNSource.h",
++                "ios/components/sources/MLRNSource.m",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSource.h",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSource.m",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.h",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSourceModule.h",
++                "ios/components/sources/geojson-source/MLRNGeoJSONSourceModule.mm",
++                "ios/components/sources/image-source/MLRNImageSource.h",
++                "ios/components/sources/image-source/MLRNImageSource.m",
++                "ios/components/sources/image-source/MLRNImageSourceComponentView.h",
++                "ios/components/sources/image-source/MLRNImageSourceComponentView.mm",
++                "ios/components/sources/tile-sources/MLRNTileSource.h",
++                "ios/components/sources/tile-sources/MLRNTileSource.m",
++                "ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSource.h",
++                "ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSource.m",
++                "ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.h",
++                "ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm",
++                "ios/components/sources/tile-sources/raster-source/MLRNRasterSource.h",
++                "ios/components/sources/tile-sources/raster-source/MLRNRasterSource.m",
++                "ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.h",
++                "ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSource.h",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSource.m",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.h",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSourceModule.h",
++                "ios/components/sources/tile-sources/vector-source/MLRNVectorSourceModule.mm",
++                "ios/components/user-location/MLRNNativeUserLocation.h",
++                "ios/components/user-location/MLRNNativeUserLocation.m",
++                "ios/components/user-location/MLRNNativeUserLocationComponentView.h",
++                "ios/components/user-location/MLRNNativeUserLocationComponentView.mm",
++                "ios/components/user-location/MLRNUserLocation.h",
++                "ios/components/user-location/MLRNUserLocation.m",
++                "ios/modules/location/MLRNLocation.h",
++                "ios/modules/location/MLRNLocation.m",
++                "ios/modules/location/MLRNLocationManager.h",
++                "ios/modules/location/MLRNLocationManager.m",
++                "ios/modules/location/MLRNLocationManagerDelegate.h",
++                "ios/modules/location/MLRNLocationModule.h",
++                "ios/modules/location/MLRNLocationModule.mm",
++                "ios/modules/logging/MLRNLogModule.h",
++                "ios/modules/logging/MLRNLogModule.mm",
++                "ios/modules/logging/MLRNLogging.h",
++                "ios/modules/logging/MLRNLogging.m",
++                "ios/modules/network/MLRNNetworkModule.h",
++                "ios/modules/network/MLRNNetworkModule.mm",
++                "ios/modules/offline/MLRNOfflineModule.h",
++                "ios/modules/offline/MLRNOfflineModule.mm",
++                "ios/modules/static-map/MLRNStaticMapModule.h",
++                "ios/modules/static-map/MLRNStaticMapModule.mm",
++                "ios/modules/transform-request/MLRNTransformRequest.h",
++                "ios/modules/transform-request/MLRNTransformRequest.m",
++                "ios/modules/transform-request/MLRNTransformRequestModule.h",
++                "ios/modules/transform-request/MLRNTransformRequestModule.mm",
++                "ios/utils/FilterParser.h",
++                "ios/utils/FilterParser.m",
++                "ios/utils/MLRNEvent.h",
++                "ios/utils/MLRNEvent.m",
++                "ios/utils/MLRNEventProtocol.h",
++                "ios/utils/MLRNEventTypes.h",
++                "ios/utils/MLRNEventTypes.m",
++                "ios/utils/MLRNFollyConvert.h",
++                "ios/utils/MLRNImageUtils.h",
++                "ios/utils/MLRNImageUtils.m",
++                "ios/utils/MLRNPropConvert.h",
++                "ios/utils/MLRNUtils.h",
++                "ios/utils/MLRNUtils.m",
++                "ios/utils/MLRNViewModuleUtils.h",
++                "ios/utils/MLRNViewModuleUtils.m",
++            ],
++            publicHeadersPath: "ios",
++            cSettings: [.headerSearchPath("ios/components"), .headerSearchPath("ios/components/annotations/callout"), .headerSearchPath("ios/components/annotations/point-annotation"), .headerSearchPath("ios/components/camera"), .headerSearchPath("ios/components/images"), .headerSearchPath("ios/components/layer"), .headerSearchPath("ios/components/layer/style"), .headerSearchPath("ios/components/map-view"), .headerSearchPath("ios/components/sources"), .headerSearchPath("ios/components/sources/geojson-source"), .headerSearchPath("ios/components/sources/image-source"), .headerSearchPath("ios/components/sources/tile-sources"), .headerSearchPath("ios/components/sources/tile-sources/raster-dem-source"), .headerSearchPath("ios/components/sources/tile-sources/raster-source"), .headerSearchPath("ios/components/sources/tile-sources/vector-source"), .headerSearchPath("ios/components/user-location"), .headerSearchPath("ios/modules/location"), .headerSearchPath("ios/modules/logging"), .headerSearchPath("ios/modules/network"), .headerSearchPath("ios/modules/offline"), .headerSearchPath("ios/modules/static-map"), .headerSearchPath("ios/modules/transform-request"), .headerSearchPath("ios/utils"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"])],
++            cxxSettings: [.headerSearchPath("ios/components"), .headerSearchPath("ios/components/annotations/callout"), .headerSearchPath("ios/components/annotations/point-annotation"), .headerSearchPath("ios/components/camera"), .headerSearchPath("ios/components/images"), .headerSearchPath("ios/components/layer"), .headerSearchPath("ios/components/layer/style"), .headerSearchPath("ios/components/map-view"), .headerSearchPath("ios/components/sources"), .headerSearchPath("ios/components/sources/geojson-source"), .headerSearchPath("ios/components/sources/image-source"), .headerSearchPath("ios/components/sources/tile-sources"), .headerSearchPath("ios/components/sources/tile-sources/raster-dem-source"), .headerSearchPath("ios/components/sources/tile-sources/raster-source"), .headerSearchPath("ios/components/sources/tile-sources/vector-source"), .headerSearchPath("ios/components/user-location"), .headerSearchPath("ios/modules/location"), .headerSearchPath("ios/modules/logging"), .headerSearchPath("ios/modules/network"), .headerSearchPath("ios/modules/offline"), .headerSearchPath("ios/modules/static-map"), .headerSearchPath("ios/modules/transform-request"), .headerSearchPath("ios/utils"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
++            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Foundation"), .linkedFramework("CoreGraphics")]
++        ),
++    ],
++    cxxLanguageStandard: .cxx20
++)
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/callout/MLRNCalloutComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/callout/MLRNCalloutComponentView.mm
+index 1fb1bde..6d5f63b 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/callout/MLRNCalloutComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/callout/MLRNCalloutComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNCallout.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
+index 9ebd2ba..7948e86 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotationComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import <React/UIView+React.h>
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/camera/MLRNCameraComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/camera/MLRNCameraComponentView.mm
+index cd7c016..77a9f0d 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/camera/MLRNCameraComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/camera/MLRNCameraComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNCamera.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/images/MLRNImagesComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/images/MLRNImagesComponentView.mm
+index acff651..dc7d248 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/images/MLRNImagesComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/images/MLRNImagesComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNFollyConvert.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/layer/MLRNLayerComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/layer/MLRNLayerComponentView.mm
+index 3518309..6f2769a 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/layer/MLRNLayerComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/layer/MLRNLayerComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <MapLibre/MapLibre.h>
+ #import <React/RCTConversions.h>
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapViewComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapViewComponentView.mm
+index f354c7b..dc5a0b3 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapViewComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapViewComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNFollyConvert.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
+index 7b4dbec..85501a0 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/geojson-source/MLRNGeoJSONSourceComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNFollyConvert.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/image-source/MLRNImageSourceComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
+index 5b24e30..320134f 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/image-source/MLRNImageSourceComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <React/RCTConversions.h>
+ #import "MLRNFollyConvert.h"
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
+index cfd539c..469b508 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-dem-source/MLRNRasterDEMSourceComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <MapLibre/MapLibre.h>
+ #import <React/RCTConversions.h>
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
+index e43ae79..1f28d54 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/raster-source/MLRNRasterSourceComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <MapLibre/MapLibre.h>
+ #import <React/RCTConversions.h>
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
+index a1943ea..b6d2bbd 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/sources/tile-sources/vector-source/MLRNVectorSourceComponentView.mm
+@@ -5,7 +5,7 @@
+ #import <react/renderer/components/MapLibreReactNativeSpec/Props.h>
+ #import <react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h>
+ 
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ 
+ #import <MapLibre/MapLibre.h>
+ #import <React/RCTConversions.h>
+diff --git a/node_modules/@maplibre/maplibre-react-native/react-native-spm-prefix.h b/node_modules/@maplibre/maplibre-react-native/react-native-spm-prefix.h
+new file mode 100644
+index 0000000..af5cea0
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/react-native-spm-prefix.h
+@@ -0,0 +1,10 @@
++// AUTO-SCAFFOLDED by react-native spm scaffold — mirrors CocoaPods' default
++// prefix header so ObjC sources that rely on an implicit Foundation/UIKit
++// import compile under SPM (which has no prefix-header mechanism). Safe to
++// delete + regenerate via `npx react-native spm scaffold`.
++#ifdef __OBJC__
++#import <Foundation/Foundation.h>
++#if __has_include(<UIKit/UIKit.h>)
++#import <UIKit/UIKit.h>
++#endif
++#endif
