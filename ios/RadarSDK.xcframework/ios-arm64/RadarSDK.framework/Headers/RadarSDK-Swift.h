@@ -911,6 +911,7 @@ SWIFT_PROTOCOL("_TtP8RadarSDK29RadarLocationManagerSwiftHost_")
 - (void)cancelPendingShutdown;
 - (void)requestLocation;
 - (void)scheduleShutdownAfter:(NSTimeInterval)delay;
+- (void)callObjCCompletionHandlersWithStatus:(RadarStatus)status location:(CLLocation * _Nullable)location;
 - (void)updateTracking:(CLLocation * _Nullable)location;
 - (void)replaceSyncedGeofences:(NSArray<RadarGeofence *> * _Nullable)geofences;
 @property (nonatomic, readonly, strong) CLLocationManager * _Nonnull locationManager;
@@ -1400,7 +1401,7 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) RadarTrackin
 + (NSString * _Nonnull)stringForType:(RadarTrackingOptionsType)type SWIFT_WARN_UNUSED_RESULT;
 + (RadarTrackingOptionsType)typeForString:(NSString * _Nonnull)string SWIFT_WARN_UNUSED_RESULT;
 + (RadarTrackingOptions * _Nullable)trackingOptionsFromDictionary:(NSDictionary * _Nonnull)dictionary SWIFT_WARN_UNUSED_RESULT;
-- (NSDictionary * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
+- (NSDictionary<NSString *, id> * _Nonnull)dictionaryValue SWIFT_WARN_UNUSED_RESULT;
 - (BOOL)isEqual:(id _Nullable)object SWIFT_WARN_UNUSED_RESULT;
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end

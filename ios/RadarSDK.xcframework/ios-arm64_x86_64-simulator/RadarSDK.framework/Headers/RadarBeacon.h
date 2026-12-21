@@ -16,6 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 
  @see https://radar.com/documentation/beacons
  */
+NS_SWIFT_SENDABLE
 @interface RadarBeacon : NSObject
 
 /**
