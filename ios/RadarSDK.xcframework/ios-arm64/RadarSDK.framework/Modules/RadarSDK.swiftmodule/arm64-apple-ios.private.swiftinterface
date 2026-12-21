@@ -354,7 +354,7 @@ public struct RadarSyncedBeaconSnapshot {
   @available(swift, obsoleted: 1.0, message: "Use init(from:) instead.")
   @objc(trackingOptionsFromDictionary:) public class func trackingOptions(fromDictionary dictionary: [Swift.AnyHashable : Any]) -> RadarSDK.RadarTrackingOptions?
   @nonobjc convenience public init?(from dictionary: [Swift.AnyHashable : Any])
-  @objc public func dictionaryValue() -> [Swift.AnyHashable : Any]
+  @objc public func dictionaryValue() -> [Swift.String : any Swift.Sendable]
   @objc override dynamic public func isEqual(_ object: Any?) -> Swift.Bool
   @objc override dynamic public init()
   @objc deinit
@@ -389,6 +389,7 @@ public struct RadarSyncedBeaconSnapshot {
   @objc func cancelPendingShutdown()
   @objc func requestLocation()
   @objc func scheduleShutdown(after delay: Foundation.TimeInterval)
+  @objc(callObjCCompletionHandlersWithStatus:location:) func callObjCCompletionHandlers(status: RadarSDK.RadarStatus, location: _LocationEssentials.CLLocation?)
   @objc(updateTracking:) func updateTracking(_ location: _LocationEssentials.CLLocation?)
   @objc(replaceSyncedGeofences:) func replaceSyncedGeofences(_ geofences: [RadarSDK.RadarGeofence]?)
   @objc var locationManager: CoreLocation.CLLocationManager { get }
@@ -405,7 +406,7 @@ extension RadarSDK.Radar {
   @objc public static func validateAddress(street: Swift.String, number: Swift.String, unit: Swift.String? = nil, city: Swift.String, stateCode: Swift.String, postalCode: Swift.String, countryCode: Swift.String, completionHandler: @escaping @Sendable (RadarSDK.RadarStatus, RadarSDK.RadarAddress?, RadarSDK.RadarAddressVerificationStatus) -> Swift.Void)
   @objc public static func validateAddress(addressLabel: Swift.String, unit: Swift.String? = nil, city: Swift.String, stateCode: Swift.String, postalCode: Swift.String, countryCode: Swift.String, completionHandler: @escaping @Sendable (RadarSDK.RadarStatus, RadarSDK.RadarAddress?, RadarSDK.RadarAddressVerificationStatus) -> Swift.Void)
 }
-@objc(RadarResponseFormat) public enum RadarResponseFormat : Swift.Int {
+@objc(RadarResponseFormat) public enum RadarResponseFormat : Swift.Int, Swift.Sendable {
   case jws = 0
   case jwe = 1
   case id = 2

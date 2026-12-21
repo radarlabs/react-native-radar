@@ -4222,6 +4222,23 @@
         "name": "Foundation",
         "printedName": "Foundation",
         "declKind": "Import",
+        "moduleName": "RadarSDK"
+      },
+      {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
+        "moduleName": "RadarSDK",
+        "declAttributes": [
+          "RawDocComment"
+        ]
+      },
+      {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
         "moduleName": "RadarSDK",
         "declAttributes": [
           "RawDocComment"
@@ -4754,6 +4771,40 @@
             "mangledName": "$sSH"
           }
         ]
+      },
+      {
+        "kind": "Import",
+        "name": "CoreLocation",
+        "printedName": "CoreLocation",
+        "declKind": "Import",
+        "moduleName": "RadarSDK",
+        "declAttributes": [
+          "RawDocComment"
+        ]
+      },
+      {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
+        "moduleName": "RadarSDK"
+      },
+      {
+        "kind": "Import",
+        "name": "CoreLocation",
+        "printedName": "CoreLocation",
+        "declKind": "Import",
+        "moduleName": "RadarSDK",
+        "declAttributes": [
+          "RawDocComment"
+        ]
+      },
+      {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
+        "moduleName": "RadarSDK"
       },
       {
         "kind": "Import",
@@ -14914,18 +14965,19 @@
               {
                 "kind": "TypeNominal",
                 "name": "Dictionary",
-                "printedName": "[Swift.AnyHashable : Any]",
+                "printedName": "[Swift.String : any Swift.Sendable]",
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "AnyHashable",
-                    "printedName": "Swift.AnyHashable",
-                    "usr": "s:s11AnyHashableV"
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
                   },
                   {
                     "kind": "TypeNominal",
-                    "name": "ProtocolComposition",
-                    "printedName": "Any"
+                    "name": "Sendable",
+                    "printedName": "any Swift.Sendable",
+                    "usr": "s:s8SendableP"
                   }
                 ],
                 "usr": "s:SD"
@@ -14933,7 +14985,7 @@
             ],
             "declKind": "Func",
             "usr": "c:@M@RadarSDK@objc(cs)RadarTrackingOptions(im)dictionaryValue",
-            "mangledName": "$s8RadarSDK0A15TrackingOptionsC15dictionaryValueSDys11AnyHashableVypGyF",
+            "mangledName": "$s8RadarSDK0A15TrackingOptionsC15dictionaryValueSDySSs8Sendable_pGyF",
             "moduleName": "RadarSDK",
             "declAttributes": [
               "AccessControl",
@@ -16415,6 +16467,52 @@
           },
           {
             "kind": "Function",
+            "name": "callObjCCompletionHandlers",
+            "printedName": "callObjCCompletionHandlers(status:location:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "RadarStatus",
+                "printedName": "RadarSDK.RadarStatus",
+                "usr": "c:@E@RadarStatus"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "_LocationEssentials.CLLocation?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CLLocation",
+                    "printedName": "_LocationEssentials.CLLocation",
+                    "usr": "c:objc(cs)CLLocation"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@RadarSDK@objc(pl)RadarLocationManagerSwiftHost(im)callObjCCompletionHandlersWithStatus:location:",
+            "mangledName": "$s8RadarSDK0A24LocationManagerSwiftHostP26callObjCCompletionHandlers6status8locationySo0A6StatusV_So10CLLocationCSgtF",
+            "moduleName": "RadarSDK",
+            "genericSig": "<τ_0_0 where τ_0_0 : RadarSDK.RadarLocationManagerSwiftHost>",
+            "sugared_genericSig": "<Self where Self : RadarSDK.RadarLocationManagerSwiftHost>",
+            "protocolReq": true,
+            "objc_name": "callObjCCompletionHandlersWithStatus:location:",
+            "declAttributes": [
+              "ObjC",
+              "RawDocComment"
+            ],
+            "reqNewWitnessTableEntry": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
             "name": "updateTracking",
             "printedName": "updateTracking(_:)",
             "children": [
@@ -17297,6 +17395,20 @@
             ],
             "usr": "s:SY",
             "mangledName": "$sSY"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
           }
         ]
       },
@@ -39261,7 +39373,7 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarSDKFraud.swift",
       "kind": "StringLiteral",
-      "offset": 5285,
+      "offset": 5290,
       "length": 18,
       "value": "\"sealWithOptions:\""
     },
@@ -39569,142 +39681,149 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 2354,
+      "offset": 3410,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 2394,
+      "offset": 3450,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 2430,
+      "offset": 3486,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 2971,
+      "offset": 4233,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 3011,
+      "offset": 4273,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 6257,
+      "offset": 8448,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 6297,
+      "offset": 8488,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 6333,
+      "offset": 8524,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 6933,
+      "offset": 9200,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 6973,
+      "offset": 9240,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 8130,
+      "offset": 10424,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 8162,
+      "offset": 10456,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 8190,
+      "offset": 10484,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Array",
-      "offset": 8455,
+      "offset": 10749,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 8487,
+      "offset": 10781,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarAPIHelper.swift",
       "kind": "Dictionary",
-      "offset": 8515,
+      "offset": 10809,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarVerificationManager.swift",
       "kind": "StringLiteral",
-      "offset": 1085,
+      "offset": 3060,
       "length": 22,
       "value": "\"RadarLocationManager\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarVerificationManager.swift",
       "kind": "StringLiteral",
-      "offset": 1237,
+      "offset": 3212,
       "length": 16,
       "value": "\"sharedInstance\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarVerificationManager.swift",
       "kind": "StringLiteral",
-      "offset": 1701,
+      "offset": 3676,
       "length": 26,
       "value": "\"RadarVerificationManager\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarVerificationManager.swift",
       "kind": "StringLiteral",
-      "offset": 1857,
+      "offset": 3832,
       "length": 16,
       "value": "\"sharedInstance\""
+    },
+    {
+      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarVerificationManager+TrackVerified.swift",
+      "kind": "BooleanLiteral",
+      "offset": 1065,
+      "length": 5,
+      "value": "false"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarTrip.swift",
@@ -39947,14 +40066,14 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarInitializeOptions.swift",
       "kind": "IntegerLiteral",
-      "offset": 2727,
+      "offset": 2694,
       "length": 1,
       "value": "0"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarInitializeOptions.swift",
       "kind": "BooleanLiteral",
-      "offset": 3629,
+      "offset": 3596,
       "length": 5,
       "value": "false"
     },
@@ -40297,56 +40416,56 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "StringLiteral",
-      "offset": 3672,
+      "offset": 3937,
       "length": 8,
       "value": "\"radar_\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "StringLiteral",
-      "offset": 3737,
+      "offset": 4002,
       "length": 15,
       "value": "\"radar_bubble_\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "StringLiteral",
-      "offset": 3807,
+      "offset": 4072,
       "length": 17,
       "value": "\"radar_geofence_\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "StringLiteral",
-      "offset": 3869,
+      "offset": 4134,
       "length": 15,
       "value": "\"radar_beacon_\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "StringLiteral",
-      "offset": 3933,
+      "offset": 4198,
       "length": 13,
       "value": "\"radar_uuid_\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "IntegerLiteral",
-      "offset": 4008,
+      "offset": 4273,
       "length": 2,
       "value": "10"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "IntegerLiteral",
-      "offset": 4073,
+      "offset": 4338,
       "length": 1,
       "value": "0"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+Swift.swift",
       "kind": "IntegerLiteral",
-      "offset": 4317,
+      "offset": 4582,
       "length": 1,
       "value": "5"
     },
@@ -40360,21 +40479,21 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+SwiftCompletion.swift",
       "kind": "IntegerLiteral",
-      "offset": 2637,
+      "offset": 2639,
       "length": 2,
       "value": "20"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+SwiftCompletion.swift",
       "kind": "Array",
-      "offset": 2846,
+      "offset": 2848,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarLocationManager+SwiftCompletion.swift",
       "kind": "BooleanLiteral",
-      "offset": 3195,
+      "offset": 3197,
       "length": 5,
       "value": "false"
     },
@@ -40563,21 +40682,21 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarResponseFormat.swift",
       "kind": "IntegerLiteral",
-      "offset": 397,
+      "offset": 407,
       "length": 1,
       "value": "0"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarResponseFormat.swift",
       "kind": "IntegerLiteral",
-      "offset": 491,
+      "offset": 501,
       "length": 1,
       "value": "1"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarResponseFormat.swift",
       "kind": "IntegerLiteral",
-      "offset": 596,
+      "offset": 606,
       "length": 1,
       "value": "2"
     },
@@ -41158,28 +41277,28 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarSettings.swift",
       "kind": "IntegerLiteral",
-      "offset": 9743,
+      "offset": 9810,
       "length": 1,
       "value": "0"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarSettings.swift",
       "kind": "IntegerLiteral",
-      "offset": 10310,
+      "offset": 10377,
       "length": 1,
       "value": "0"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarSettings.swift",
       "kind": "BooleanLiteral",
-      "offset": 10425,
+      "offset": 10492,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarSettings.swift",
       "kind": "BooleanLiteral",
-      "offset": 10892,
+      "offset": 10959,
       "length": 4,
       "value": "true"
     },
@@ -41923,7 +42042,7 @@
       "kind": "StringLiteral",
       "offset": 1976,
       "length": 7,
-      "value": "\"4.1.0\""
+      "value": "\"4.2.0\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
@@ -42075,91 +42194,21 @@
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
       "kind": "StringLiteral",
-      "offset": 8222,
-      "length": 20,
-      "value": "\"GRANTED_FOREGROUND\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8294,
-      "length": 20,
-      "value": "\"GRANTED_BACKGROUND\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8356,
-      "length": 8,
-      "value": "\"DENIED\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8410,
-      "length": 8,
-      "value": "\"DENIED\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8467,
-      "length": 16,
-      "value": "\"NOT_DETERMINED\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8529,
-      "length": 16,
-      "value": "\"NOT_DETERMINED\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8812,
-      "length": 9,
-      "value": "\"REDUCED\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8877,
-      "length": 6,
-      "value": "\"FULL\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8937,
-      "length": 6,
-      "value": "\"FULL\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 8994,
-      "length": 6,
-      "value": "\"FULL\""
-    },
-    {
-      "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
-      "kind": "StringLiteral",
-      "offset": 12026,
+      "offset": 12567,
       "length": 13,
       "value": "\"en_US_POSIX\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
       "kind": "StringLiteral",
-      "offset": 12072,
+      "offset": 12613,
       "length": 28,
       "value": "\"yyyy-MM-dd'T'HH:mm:ss.SSSZ\""
     },
     {
       "filePath": "\/tmp\/radar-static-build\/radar-sdk-ios\/RadarSDK\/RadarUtils.swift",
       "kind": "IntegerLiteral",
-      "offset": 12155,
+      "offset": 12696,
       "length": 1,
       "value": "0"
     }
