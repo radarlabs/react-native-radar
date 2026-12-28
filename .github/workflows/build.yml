@@ -102,11 +102,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: example/package-lock.json
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: matrix.platform == 'android'
-        with:
-          distribution: temurin
-          java-version: '21'
       # The sync tests read framework versions with macOS /usr/bin/plutil.
       - name: Test native SDK sync
         if: matrix.platform == 'ios'
@@ -119,6 +114,13 @@ jobs:
           node ../scripts/check-ios-notification-bridges.mjs ..
       - run: npm ci
       - run: npx expo prebuild --platform ${{ matrix.platform }} --clean --no-install
+      # Expo generates the Gradle build files and wrapper used for the cache keys.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
       - name: Build Android debug APK
         if: matrix.platform == 'android'
         run: |
