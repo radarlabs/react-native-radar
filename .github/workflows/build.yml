@@ -123,7 +123,12 @@ jobs:
         if: matrix.platform == 'android'
         run: |
           cd android
-          ./gradlew :app:assembleDebug --max-workers=2 --no-daemon
+          # Keep Expo's full architecture list for master and manual builds.
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            args+=(-PreactNativeArchitectures=arm64-v8a)
+          fi
+          ./gradlew :app:assembleDebug --max-workers=2 --no-daemon "${args[@]}"
       - name: Build unsigned iOS simulator app
         if: matrix.platform == 'ios'
         run: |
