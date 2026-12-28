@@ -46,7 +46,6 @@ jobs:
           path: junit.xml
           retention-days: 7
       - run: npm run test:expo-background-modes
-      - run: npm run test:native-sdk-sync
       - run: node scripts/native-sdk-sync.mjs check-event-types
       - name: Pack SDK and point the example at the tarball
         run: |
@@ -108,6 +107,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # The sync tests read framework versions with macOS /usr/bin/plutil.
+      - name: Test native SDK sync
+        if: matrix.platform == 'ios'
+        working-directory: .
+        run: npm run test:native-sdk-sync
       - name: Select Xcode and check vendored notification bridges
         if: matrix.platform == 'ios'
         run: |
