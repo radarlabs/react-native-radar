@@ -33,6 +33,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             example/package-lock.json
+            example-swiftpm/package-lock.json
       - run: npm ci
       - run: npm run build-all
       # build-all already compiles the SDK. Check the consumer type fixtures too.
@@ -46,8 +47,9 @@ jobs:
           path: junit.xml
           retention-days: 7
       - run: npm run test:expo-background-modes
+      - run: node --test scripts/tests/ios-linking.test.mjs
       - run: node scripts/native-sdk-sync.mjs check-event-types
-      - name: Pack SDK and point the example at the tarball
+      - name: Pack SDK and point both examples at the tarball
         run: |
           npm pack --json > "$RUNNER_TEMP/pack.json"
           node scripts/tests/prepare-ci-example.test.mjs "$RUNNER_TEMP/pack.json"
@@ -70,26 +72,35 @@ jobs:
           path: |
             react-native-radar-*.tgz
             example/package.json
+            example-swiftpm/package.json
             example/package-lock.json
+            example-swiftpm/package-lock.json
           if-no-files-found: error
           retention-days: 7
 
   native:
-    name: Build ${{ matrix.platform }} example
+    name: Build ${{ matrix.name }} example
     needs: validate
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: android
+          - name: android
+            platform: android
+            app: example
             runner: ubuntu-latest
-          - platform: ios
+          - name: iOS (CocoaPods)
+            platform: ios
+            app: example
+            integration: cocoapods
+            runner: xcode-27
+          - name: iOS (SwiftPM)
+            platform: ios
+            app: example-swiftpm
+            integration: swiftpm
             runner: xcode-27
     runs-on: ${{ matrix.runner }}
-    defaults:
-      run:
-        working-directory: example
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -101,19 +112,25 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: example/package-lock.json
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
       # The sync tests read framework versions with macOS /usr/bin/plutil.
-      - name: Test native SDK sync
+      - name: Select Xcode
         if: matrix.platform == 'ios'
-        working-directory: .
-        run: npm run test:native-sdk-sync
-      - name: Select Xcode and check vendored notification bridges
-        if: matrix.platform == 'ios'
+        run: sudo xcode-select -switch /Applications/Xcode_27.2.app
+      - name: Test native SDK sync and vendored notification bridges
+        if: matrix.integration == 'cocoapods'
         run: |
-          sudo xcode-select -switch /Applications/Xcode_27.2.app
-          node ../scripts/check-ios-notification-bridges.mjs ..
+          npm run test:native-sdk-sync
+          node scripts/check-ios-notification-bridges.mjs
       - run: npm ci
+        working-directory: ${{ matrix.app }}
       - run: npx expo prebuild --platform ${{ matrix.platform }} --clean --no-install
+        if: matrix.app == 'example'
+        working-directory: example
+      # Expo 58 skips React Native's SwiftPM setup with --no-install.
+      - run: npx expo prebuild --platform ios --clean
+        if: matrix.integration == 'swiftpm'
+        working-directory: example-swiftpm
       # Expo generates the Gradle build files and wrapper used for the cache keys.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: matrix.platform == 'android'
@@ -122,6 +139,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Build Android debug APK
+        working-directory: example
         if: matrix.platform == 'android'
         run: |
           cd android
@@ -131,11 +149,24 @@ jobs:
             args+=(-PreactNativeArchitectures=arm64-v8a)
           fi
           ./gradlew :app:assembleDebug --max-workers=2 --no-daemon "${args[@]}"
+      - name: Install CocoaPods dependencies
+        if: matrix.integration == 'cocoapods'
+        working-directory: example/ios
+        run: pod install
       - name: Build unsigned iOS simulator app
         if: matrix.platform == 'ios'
+        working-directory: ${{ matrix.app }}/ios
         run: |
-          cd ios
-          pod install
-          xcodebuild -workspace Example.xcworkspace -scheme Example \
+          if [[ "${{ matrix.integration }}" == swiftpm ]]; then
+            args=(-project Example.xcodeproj)
+          else
+            args=(-workspace Example.xcworkspace)
+          fi
+          xcodebuild "${args[@]}" -scheme Example -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -sdk iphonesimulator -configuration Debug ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO
+      - name: Verify Radar bridge, Core, Motion and Fraud linkage
+        if: matrix.platform == 'ios'
+        run: |
+          node scripts/check-ios-linking.mjs "${{ matrix.integration }}" \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Example.app"

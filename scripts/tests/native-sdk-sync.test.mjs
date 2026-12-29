@@ -43,6 +43,7 @@ function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
   for (const directory of [
     "src",
     "example",
+    "example-swiftpm",
     "scripts",
     "plugin/src",
     "android/src/main/java/com/radar",
@@ -63,6 +64,10 @@ function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
   writeFileSync(
     path.join(root, "example/package-lock.json"),
     exampleLock
+  );
+  writeFileSync(
+    path.join(root, "example-swiftpm/package-lock.json"),
+    '{"packages":{"node_modules/react-native-radar":{"version":"4.36.2","resolved":"file:.."}}}\n'
   );
   writeFramework(root, "RadarSDK", "3.40.0");
   writeFramework(root, "RadarSDKMotion", "3.40.0");
@@ -193,6 +198,13 @@ test("updates all React Native version markers", () => {
   const exampleLock = JSON.parse(
     readFileSync(path.join(root, "example/package-lock.json"))
   );
+  const swiftLock = JSON.parse(
+    readFileSync(path.join(root, "example-swiftpm/package-lock.json"))
+  );
+  assert.deepEqual(swiftLock.packages["node_modules/react-native-radar"], {
+    version: "4.37.0",
+    resolved: "file:..",
+  });
   assert.equal(exampleLock.packages[".."].version, "4.37.0");
   assert.equal(
     exampleLock.packages["node_modules/react-native-radar"].version,
@@ -230,6 +242,12 @@ test("rejects an example lockfile without react-native-radar", () => {
     () => applyReactNativeVersion(root, "4.37.0"),
     /no react-native-radar entry/
   );
+});
+
+test("rejects a missing SwiftPM example SDK entry", () => {
+  const root = fixtureRoot();
+  writeFileSync(path.join(root, "example-swiftpm/package-lock.json"), '{"packages":{}}');
+  assert.throws(() => applyReactNativeVersion(root, "4.37.0"), /example-swiftpm lockfile/);
 });
 
 test("collects stable release notes after the vendored version", () => {

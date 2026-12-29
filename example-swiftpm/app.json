@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Example",
+    "slug": "radar-swiftpm-example",
+    "ios": {
+      "bundleIdentifier": "com.radar.reactnative.swiftpm"
+    },
+    "plugins": [
+      [
+        "react-native-radar",
+        {
+          "iosFraud": true,
+          "addRadarSDKMotion": true
+        }
+      ]
+    ],
+    "experiments": {
+      "swiftPackageManager": true
+    }
+  }
+}

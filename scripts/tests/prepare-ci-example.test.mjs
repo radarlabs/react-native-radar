@@ -14,46 +14,63 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'));
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'radar-ci-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  mkdirSync(join(cwd, 'example'));
-  const app = read('example/package.json');
-  const lock = read('example/package-lock.json');
   const [pack] = read(process.argv[2]);
-  const manifest = join(cwd, 'example/package.json');
-  const lockfile = join(cwd, 'example/package-lock.json');
+  const apps = ['example', 'example-swiftpm'].map(dir => {
+    mkdirSync(join(cwd, dir));
+    return {
+      app: read(`${dir}/package.json`),
+      lock: read(`${dir}/package-lock.json`),
+      manifest: join(cwd, dir, 'package.json'),
+      lockfile: join(cwd, dir, 'package-lock.json'),
+    };
+  });
   function run() {
-    writeFileSync(manifest, JSON.stringify(app));
-    writeFileSync(lockfile, JSON.stringify(lock));
+    for (const { app, lock, manifest, lockfile } of apps) {
+      writeFileSync(manifest, JSON.stringify(app));
+      writeFileSync(lockfile, JSON.stringify(lock));
+    }
     writeFileSync(join(cwd, 'pack.json'), JSON.stringify([pack]));
     return spawnSync(process.execPath, [script, 'pack.json'], { cwd, encoding: 'utf8' });
   }
-  return { app, lock, pack, manifest, lockfile, run };
+  function checkFiles() {
+    for (const { app, lock, manifest, lockfile } of apps) {
+      assert.deepEqual(read(manifest), app);
+      assert.deepEqual(read(lockfile), lock);
+    }
+  }
+  return { apps, pack, run, checkFiles };
 }
 
-test('only the Radar dependency changes and the lockfile pins the tarball integrity', t => {
-  const { app, lock, pack, manifest, lockfile, run } = fixture(t);
+test('both lockfiles pin the same tarball without changing other dependencies', t => {
+  const { apps, pack, run, checkFiles } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  app.dependencies[name] = `file:../${pack.filename}`;
-  lock.packages[''].dependencies[name] = `file:../${pack.filename}`;
-  lock.packages[key].resolved = `file:../${pack.filename}`;
-  lock.packages[key].integrity = pack.integrity;
-  assert.deepEqual(read(manifest), app);
-  assert.deepEqual(read(lockfile), lock);
+  for (const { app, lock } of apps) {
+    app.dependencies[name] = `file:../${pack.filename}`;
+    lock.packages[''].dependencies[name] = `file:../${pack.filename}`;
+    lock.packages[key].resolved = `file:../${pack.filename}`;
+    lock.packages[key].integrity = pack.integrity;
+  }
+  checkFiles();
 });
 
 for (const [label, change, error] of [
   ['wrong package', f => { f.pack.name = 'other'; }, /other/],
   ['stale lock', f => { f.pack.version = '0.0.0'; }, /Update the example lockfile/],
-  ['unexpected dependency', f => { f.lock.packages[key].resolved = 'file:other'; }, /file:other/],
-  ['missing config', f => { f.pack.files = f.pack.files.filter(file => file.path !== 'react-native.config.js'); }, /Missing from npm package: react-native.config.js/],
+  ['stale SwiftPM lock', f => { f.apps[1].lock.packages[key].version = '0.0.0'; }, /example-swiftpm lockfile/],
+  ['unexpected dependency', f => { f.apps[0].lock.packages[key].resolved = 'file:other'; }, /file:other/],
+  ['unexpected SwiftPM dependency', f => { f.apps[1].app.dependencies[name] = 'file:other'; }, /file:other/],
+  ...['react-native.config.js', 'Package.swift', 'plugin/build/withRadarIOS.js', 'ios/Motion/RadarSDKMotionStub.m']
+    .map(file => [`missing ${file}`, f => {
+      f.pack.files = f.pack.files.filter(entry => entry.path !== file);
+    }, /Missing from npm package/]),
 ]) {
-  test(`rejects ${label} before changing either manifest`, t => {
+  test(`rejects ${label} before changing either example`, t => {
     const f = fixture(t);
     change(f);
     const result = f.run();
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, error);
-    assert.deepEqual(read(f.manifest), f.app);
-    assert.deepEqual(read(f.lockfile), f.lock);
+    f.checkFiles();
   });
 }

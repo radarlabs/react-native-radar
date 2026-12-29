@@ -399,20 +399,22 @@ export function applyReactNativeVersion(root, version) {
   updateJsonVersion(path.join(root, "package.json"), version);
   updateJsonVersion(path.join(root, "package-lock.json"), version);
 
-  const exampleLockPath = path.join(root, "example/package-lock.json");
-  const exampleLock = JSON.parse(readFileSync(exampleLockPath, "utf8"));
-  // npm records the file:.. dependency as a link (".." plus a link entry) or
-  // as an installed copy (only node_modules/react-native-radar).
-  const exampleKeys = ["..", "node_modules/react-native-radar"].filter(
-    (key) => exampleLock.packages?.[key]
-  );
-  if (exampleKeys.length === 0) {
-    throw new Error("Example lockfile has no react-native-radar entry");
+  for (const dir of ["example", "example-swiftpm"]) {
+    const exampleLockPath = path.join(root, dir, "package-lock.json");
+    const exampleLock = JSON.parse(readFileSync(exampleLockPath, "utf8"));
+    // npm records the file:.. dependency as a link (".." plus a link entry) or
+    // as an installed copy (only node_modules/react-native-radar).
+    const exampleKeys = ["..", "node_modules/react-native-radar"].filter(
+      (key) => exampleLock.packages?.[key]
+    );
+    if (exampleKeys.length === 0) {
+      throw new Error(`${dir} lockfile has no react-native-radar entry`);
+    }
+    for (const key of exampleKeys) {
+      exampleLock.packages[key].version = version;
+    }
+    writeFileSync(exampleLockPath, `${JSON.stringify(exampleLock, null, 2)}\n`);
   }
-  for (const key of exampleKeys) {
-    exampleLock.packages[key].version = version;
-  }
-  writeFileSync(exampleLockPath, `${JSON.stringify(exampleLock, null, 2)}\n`);
 
   writeFileSync(
     path.join(root, "src/version.ts"),
