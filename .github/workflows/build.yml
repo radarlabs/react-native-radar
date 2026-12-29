@@ -1,0 +1,141 @@
+name: React Native CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-native-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24.14.1'
+
+jobs:
+  validate:
+    name: Validate and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+      - run: npm ci
+      - run: npm run build-all
+      # build-all already compiles the SDK. Check the consumer type fixtures too.
+      - run: npx tsc -p test/tsconfig.json
+      - run: npm test -- --runInBand
+      - name: Upload Jest results
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jest-results
+          path: junit.xml
+          retention-days: 7
+      - run: npm run test:expo-background-modes
+      - run: node scripts/native-sdk-sync.mjs check-event-types
+      - name: Pack SDK and point the example at the tarball
+        run: |
+          npm pack --json > "$RUNNER_TEMP/pack.json"
+          node scripts/tests/prepare-ci-example.test.mjs "$RUNNER_TEMP/pack.json"
+          node scripts/prepare-ci-example.mjs "$RUNNER_TEMP/pack.json"
+      - run: npm ci
+        working-directory: example
+      - name: Test map loading with the example's Metro and MapLibre
+        env:
+          METRO_TEST_RUNTIME_ROOT: ${{ github.workspace }}/example
+          MAPLIBRE_TEST_PACKAGE_ROOT: ${{ github.workspace }}/example/node_modules/@maplibre/maplibre-react-native
+          MAP_LOADING_TEST_PACKAGED: '1'
+        run: npm run test:map-loading
+      - name: Bundle the example for both platforms
+        working-directory: example
+        run: npx expo export --platform ios --platform android --max-workers 2
+      - name: Share the tested package and example dependency pins
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: example-dependencies
+          path: |
+            react-native-radar-*.tgz
+            example/package.json
+            example/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+  native:
+    name: Build ${{ matrix.platform }} example
+    needs: validate
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: example-dependencies
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: example/package-lock.json
+      # The sync tests read framework versions with macOS /usr/bin/plutil.
+      - name: Test native SDK sync
+        if: matrix.platform == 'ios'
+        working-directory: .
+        run: npm run test:native-sdk-sync
+      - name: Select Xcode and check vendored notification bridges
+        if: matrix.platform == 'ios'
+        run: |
+          sudo xcode-select -switch /Applications/Xcode_27.2.app
+          node ../scripts/check-ios-notification-bridges.mjs ..
+      - run: npm ci
+      - run: npx expo prebuild --platform ${{ matrix.platform }} --clean --no-install
+      # Expo generates the Gradle build files and wrapper used for the cache keys.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Build Android debug APK
+        if: matrix.platform == 'android'
+        run: |
+          cd android
+          # Keep Expo's full architecture list for master and manual builds.
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            args+=(-PreactNativeArchitectures=arm64-v8a)
+          fi
+          ./gradlew :app:assembleDebug --max-workers=2 --no-daemon "${args[@]}"
+      - name: Build unsigned iOS simulator app
+        if: matrix.platform == 'ios'
+        run: |
+          cd ios
+          pod install
+          xcodebuild -workspace Example.xcworkspace -scheme Example \
+            -sdk iphonesimulator -configuration Debug ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO
