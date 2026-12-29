@@ -13,7 +13,7 @@ let package = Package(
     dependencies: [
         .package(name: "ReactNative", path: "../../../../xcframeworks"),
         .package(name: "React-GeneratedCode", path: "../../../ios"),
-        .package(url: "https://github.com/radarlabs/radar-sdk-ios-spm.git", .upToNextMinor(from: "4.2.0")),
+        .package(url: "https://github.com/radarlabs/radar-sdk-ios-spm.git", exact: "4.2.0"),
     ],
     targets: [
         .target(

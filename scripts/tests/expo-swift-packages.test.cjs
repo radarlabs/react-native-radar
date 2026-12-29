@@ -136,7 +136,7 @@ for (const addRadarSDKMotion of [false, true]) {
       const expected = [];
       if (addRadarSDKMotion) {
         const manifest = readFileSync(join(__dirname, '../../Package.swift'), 'utf8');
-        const version = manifest.match(/from: "(.*?)"/)[1];
+        const version = manifest.match(/exact: "(.*?)"/)[1];
         expected.push(['RadarSDKMotion', IOS, version]);
       }
       if (iosFraud) {
@@ -150,10 +150,27 @@ for (const addRadarSDKMotion of [false, true]) {
         const product = objects.XCSwiftPackageProductDependency[value];
         assert.ok(refs.some(ref => ref.value === product.package));
         const ref = objects.XCRemoteSwiftPackageReference[product.package];
-        assert.equal(ref.requirement.kind, 'upToNextMinorVersion');
-        assert.match(ref.requirement.minimumVersion, /^\d+\.\d+\.\d+$/);
-        return [product.productName, JSON.parse(ref.repositoryURL), ref.requirement.minimumVersion];
+        assert.equal(ref.requirement.kind, 'exactVersion');
+        assert.match(ref.requirement.version, /^\d+\.\d+\.\d+$/);
+        return [product.productName, JSON.parse(ref.repositoryURL), ref.requirement.version];
       }), expected);
     });
   }
 }
+
+test('a repeated prebuild replaces old ranges and stale exact pins in place', async (t) => {
+  const { dir, mods, modRequest } = setup(t, '58.1.2', { addRadarSDKMotion: true, iosFraud: true });
+  const file = join(dir, 'project.pbxproj');
+  writeFileSync(file, PBXPROJ);
+  const project = xcode.project(file).parseSync();
+  await mods.xcodeproj({ modRequest, modResults: project });
+  const original = project.writeSync();
+  const objects = project.hash.project.objects;
+  const [core, fraud] = objects.PBXProject.A3.packageReferences.map(
+    ({ value }) => objects.XCRemoteSwiftPackageReference[value]
+  );
+  core.requirement = { kind: 'upToNextMinorVersion', minimumVersion: '3.0.0' };
+  fraud.requirement = { kind: 'exactVersion', version: '1.0.0' };
+  await mods.xcodeproj({ modRequest, modResults: project });
+  assert.equal(project.writeSync(), original);
+});

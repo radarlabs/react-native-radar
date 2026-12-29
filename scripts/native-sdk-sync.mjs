@@ -34,10 +34,10 @@ export function nextMinorVersion(version) {
   return `${major}.${minor + 1}.0`;
 }
 
-function frameworkVersion(root, name = "RadarSDK") {
+function frameworkVersion(root, name = "RadarSDK", slice = "ios-arm64") {
   const plistPath = path.join(
     root,
-    `ios/${name}.xcframework/ios-arm64/${name}.framework/Info.plist`
+    `ios/${name}.xcframework/${slice}/${name}.framework/Info.plist`
   );
   const version = execFileSync(
     "/usr/bin/plutil",
@@ -46,6 +46,37 @@ function frameworkVersion(root, name = "RadarSDK") {
   ).trim();
   parseStableVersion(version);
   return version;
+}
+
+const iosPackagePattern = /radar-sdk-ios-spm\.git", exact: "([^"]+)"/g;
+const iosFraudPattern = /^const IOS_FRAUD_VERSION = "([^"]+)";$/gm;
+const fraudDownloadPattern = /^DEFAULT_FRAUD_VERSION="([^"]+)"$/gm;
+
+function readPin(root, file, pattern) {
+  const matches = [...readFileSync(path.join(root, file), "utf8").matchAll(pattern)];
+  if (matches.length !== 1) throw new Error(`Expected one exact iOS version in ${file}`);
+  const version = matches[0][1];
+  parseStableVersion(version);
+  return version;
+}
+
+// Motion shares Core's Swift package. Both vendored slices must match what
+// SwiftPM will resolve, including when a release leaves Fraud unchanged.
+export function checkIosVersions(root) {
+  const core = readPin(root, "Package.swift", iosPackagePattern);
+  const fraud = readPin(root, "plugin/src/withRadarIOS.ts", iosFraudPattern);
+  const download = readPin(root, "scripts/download-xcframeworks.sh", fraudDownloadPattern);
+  if (download !== fraud) {
+    throw new Error(`RadarSDKFraud download is ${download}, Expo pins ${fraud}`);
+  }
+  for (const [name, expected] of [["RadarSDK", core], ["RadarSDKMotion", core], ["RadarSDKFraud", fraud]]) {
+    for (const slice of ["ios-arm64", "ios-arm64_x86_64-simulator"]) {
+      const actual = frameworkVersion(root, name, slice);
+      if (actual !== expected) {
+        throw new Error(`${name} (${slice}) is ${actual}, SwiftPM pins ${expected}`);
+      }
+    }
+  }
 }
 
 function androidVersion(root) {
@@ -291,15 +322,31 @@ export function describeFraudUpdate(fraudPlan) {
   ].join("\n");
 }
 
+export function applyIosVersion(root, version) {
+  parseStableVersion(version);
+  replaceVersion(
+    path.join(root, "Package.swift"),
+    iosPackagePattern,
+    `radar-sdk-ios-spm.git", exact: "${version}"`,
+    1
+  );
+}
+
 export function applyIosFraudVersion(root, version, sha256) {
   parseStableVersion(version);
   if (!/^[0-9a-f]{64}$/.test(sha256 ?? "")) {
     throw new Error(`${sha256} is not a sha256 digest`);
   }
+  replaceVersion(
+    path.join(root, "plugin/src/withRadarIOS.ts"),
+    iosFraudPattern,
+    `const IOS_FRAUD_VERSION = "${version}";`,
+    1
+  );
   const scriptPath = path.join(root, "scripts/download-xcframeworks.sh");
   replaceVersion(
     scriptPath,
-    /^DEFAULT_FRAUD_VERSION="[^"]+"$/gm,
+    fraudDownloadPattern,
     `DEFAULT_FRAUD_VERSION="${version}"`,
     1
   );
@@ -408,6 +455,10 @@ function main() {
   } else if (command === "describe-fraud") {
     // Reads the plan-fraud output from stdin.
     process.stdout.write(`${describeFraudUpdate(JSON.parse(readFileSync(0, "utf8")))}\n`);
+  } else if (command === "check-ios-versions") {
+    checkIosVersions(value ?? process.cwd());
+  } else if (command === "apply-ios-version") {
+    applyIosVersion(root, value);
   } else if (command === "apply-ios-fraud-version") {
     // apply-ios-fraud-version <version> <sha256> [root]
     const [, version, sha256, fraudRoot = process.cwd()] = process.argv.slice(2);

@@ -126,6 +126,30 @@ jobs:
         if: steps.release.outputs.status != 'update'
         run: echo "The latest stable iOS, Android, and Android Fraud releases are not newer than the pinned versions."
 
+      # The iOS release triggers SwiftPM publishing and this workflow independently.
+      - name: Wait for the exact SwiftPM tags
+        if: steps.release.outputs.ios_update == 'true'
+        timeout-minutes: 6
+        env:
+          TARGET_IOS: ${{ steps.release.outputs.target_ios }}
+          TARGET_IOS_FRAUD: ${{ steps.release.outputs.target_ios_fraud }}
+        run: |
+          set -euo pipefail
+          wait_for_tag() {
+            local repo="$1" version="$2"
+            for attempt in {1..10}; do
+              if git ls-remote --exit-code --refs "https://github.com/radarlabs/$repo.git" "refs/tags/$version"; then
+                return 0
+              fi
+              echo "Waiting for $repo $version (attempt $attempt/10)"
+              if [ "$attempt" -lt 10 ]; then sleep 15; fi
+            done
+            echo "::error::Could not resolve $repo tag $version. Check SwiftPM publishing and rerun the workflow."
+            return 1
+          }
+          wait_for_tag radar-sdk-ios-spm "$TARGET_IOS"
+          wait_for_tag radar-sdk-ios-fraud-spm "$TARGET_IOS_FRAUD"
+
       - name: Checkout native SDK sources
         if: steps.release.outputs.status == 'update' && steps.release.outputs.fraud_only != 'true'
         env:
@@ -167,6 +191,7 @@ jobs:
             sudo xcode-select -switch /Applications/Xcode_26.6.app
             xcodebuild -version
             xcrun swiftc --version
+            node scripts/native-sdk-sync.mjs apply-ios-version "$TARGET_IOS" "$GITHUB_WORKSPACE"
             SKIP_FRAUD=true
             if [ "$IOS_FRAUD_UPDATE" = true ]; then
               # Moves the download script's default pin, which the download below uses.
@@ -338,6 +363,11 @@ jobs:
             --max-turns 150
             --add-dir ${{ runner.temp }}/radar-native-sdk-sync
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git -C:*),Bash(git diff:*),Bash(git grep:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(rg:*),Bash(ls:*),Bash(npx tsc:*),Bash(npx jest:*)"
+
+      # Unlike the best-effort API port, mismatched SDK versions must block the draft PR.
+      - name: Verify iOS SDK versions
+        if: steps.release.outputs.status == 'update'
+        run: node scripts/native-sdk-sync.mjs check-ios-versions
 
       - name: Validate generated changes
         if: steps.release.outputs.status == 'update'

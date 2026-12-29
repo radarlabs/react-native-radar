@@ -189,7 +189,7 @@ const IOS_FRAUD_VERSION = "1.6.0";
 // RadarSDKMotion must match the RadarSDK version that Package.swift pins.
 function iosSdkVersion(): string {
   const source = readFileSync(path.join(__dirname, "../../Package.swift"), "utf8");
-  const match = /radar-sdk-ios-spm\.git", \.upToNextMinor\(from: "([^"]+)"\)/.exec(source);
+  const match = /radar-sdk-ios-spm\.git", exact: "([^"]+)"/.exec(source);
   if (!match) throw new Error("react-native-radar: could not read the RadarSDK version from Package.swift");
   return match[1]!;
 }
@@ -202,26 +202,35 @@ export function addSwiftPackageProduct(project: any, repositoryURL: string, vers
   const entries = (isa: string) =>
     Object.entries(section(isa)).filter(([key]) => !key.endsWith("_comment")) as [string, any][];
 
-  if (entries("XCSwiftPackageProductDependency").some(([, dep]) => dep.productName === productName)) {
-    return;
-  }
-
-  let packageRef: string | undefined = entries("XCRemoteSwiftPackageReference").find(
+  const requirement = { kind: "exactVersion", version };
+  const existing = entries("XCRemoteSwiftPackageReference").find(
     ([, ref]) => ref.repositoryURL === `"${repositoryURL}"`
-  )?.[0];
-  if (!packageRef) {
+  );
+  let packageRef: string;
+  if (existing) {
+    // A non-clean prebuild may still have the previous SDK version or a range.
+    packageRef = existing[0];
+    existing[1].requirement = requirement;
+  } else {
     packageRef = project.generateUuid() as string;
     const name = path.basename(repositoryURL, ".git");
     section("XCRemoteSwiftPackageReference")[packageRef] = {
       isa: "XCRemoteSwiftPackageReference",
       repositoryURL: `"${repositoryURL}"`,
-      requirement: { kind: "upToNextMinorVersion", minimumVersion: version },
+      requirement,
     };
     section("XCRemoteSwiftPackageReference")[`${packageRef}_comment`] = `XCRemoteSwiftPackageReference "${name}"`;
     const projectObject = project.getFirstProject().firstProject;
     projectObject.packageReferences = projectObject.packageReferences ?? [];
     projectObject.packageReferences.push({ value: packageRef, comment: `XCRemoteSwiftPackageReference "${name}"` });
   }
+
+  const target = project.getFirstTarget().firstTarget;
+  target.packageProductDependencies = target.packageProductDependencies ?? [];
+  if (target.packageProductDependencies.some(({ value }: { value: string }) => {
+    const dep = section("XCSwiftPackageProductDependency")[value];
+    return dep?.package === packageRef && dep.productName === productName;
+  })) return;
 
   const productRef = project.generateUuid();
   section("XCSwiftPackageProductDependency")[productRef] = {
@@ -235,8 +244,6 @@ export function addSwiftPackageProduct(project: any, repositoryURL: string, vers
   section("PBXBuildFile")[buildFile] = { isa: "PBXBuildFile", productRef, productRef_comment: productName };
   section("PBXBuildFile")[`${buildFile}_comment`] = `${productName} in Frameworks`;
 
-  const target = project.getFirstTarget().firstTarget;
-  target.packageProductDependencies = target.packageProductDependencies ?? [];
   target.packageProductDependencies.push({ value: productRef, comment: productName });
   const frameworksPhase = project.pbxFrameworksBuildPhaseObj(project.getFirstTarget().uuid);
   frameworksPhase.files.push({ value: buildFile, comment: `${productName} in Frameworks` });
