@@ -1,11 +1,13 @@
 const { 
   withInfoPlist, 
   withDangerousMod,
+  withXcodeProject,
   withAppDelegate,
   WarningAggregator,
 } = require("expo/config-plugins");
 import type { RadarPluginProps } from "./types";
 const fs = require('fs/promises');
+const { readFileSync } = require('fs');
 const path = require('path');
 
 const NATIVE_SETUP_SENTINEL = "@generated react-native-radar nativeSetup";
@@ -181,6 +183,71 @@ function injectFraudLinkPostInstall(contents: string): string {
   return `${contents}\npost_install do |installer|\n${body}\nend\n`;
 }
 
+// Match the vendored RadarSDKFraud version.
+const IOS_FRAUD_VERSION = "1.6.0";
+
+// RadarSDKMotion must match the RadarSDK version that Package.swift pins.
+function iosSdkVersion(): string {
+  const source = readFileSync(path.join(__dirname, "../../Package.swift"), "utf8");
+  const match = /radar-sdk-ios-spm\.git", \.upToNextMinor\(from: "([^"]+)"\)/.exec(source);
+  if (!match) throw new Error("react-native-radar: could not read the RadarSDK version from Package.swift");
+  return match[1]!;
+}
+
+// The React Native autolinker links only the ReactNativeRadar product, so the
+// optional SDKs are Swift packages of the app target.
+export function addSwiftPackageProduct(project: any, repositoryURL: string, version: string, productName: string) {
+  const objects = project.hash.project.objects;
+  const section = (isa: string) => (objects[isa] = objects[isa] ?? {});
+  const entries = (isa: string) =>
+    Object.entries(section(isa)).filter(([key]) => !key.endsWith("_comment")) as [string, any][];
+
+  if (entries("XCSwiftPackageProductDependency").some(([, dep]) => dep.productName === productName)) {
+    return;
+  }
+
+  let packageRef: string | undefined = entries("XCRemoteSwiftPackageReference").find(
+    ([, ref]) => ref.repositoryURL === `"${repositoryURL}"`
+  )?.[0];
+  if (!packageRef) {
+    packageRef = project.generateUuid() as string;
+    const name = path.basename(repositoryURL, ".git");
+    section("XCRemoteSwiftPackageReference")[packageRef] = {
+      isa: "XCRemoteSwiftPackageReference",
+      repositoryURL: `"${repositoryURL}"`,
+      requirement: { kind: "upToNextMinorVersion", minimumVersion: version },
+    };
+    section("XCRemoteSwiftPackageReference")[`${packageRef}_comment`] = `XCRemoteSwiftPackageReference "${name}"`;
+    const projectObject = project.getFirstProject().firstProject;
+    projectObject.packageReferences = projectObject.packageReferences ?? [];
+    projectObject.packageReferences.push({ value: packageRef, comment: `XCRemoteSwiftPackageReference "${name}"` });
+  }
+
+  const productRef = project.generateUuid();
+  section("XCSwiftPackageProductDependency")[productRef] = {
+    isa: "XCSwiftPackageProductDependency",
+    package: packageRef,
+    productName,
+  };
+  section("XCSwiftPackageProductDependency")[`${productRef}_comment`] = productName;
+
+  const buildFile = project.generateUuid();
+  section("PBXBuildFile")[buildFile] = { isa: "PBXBuildFile", productRef, productRef_comment: productName };
+  section("PBXBuildFile")[`${buildFile}_comment`] = `${productName} in Frameworks`;
+
+  const target = project.getFirstTarget().firstTarget;
+  target.packageProductDependencies = target.packageProductDependencies ?? [];
+  target.packageProductDependencies.push({ value: productRef, comment: productName });
+  const frameworksPhase = project.pbxFrameworksBuildPhaseObj(project.getFirstTarget().uuid);
+  frameworksPhase.files.push({ value: buildFile, comment: `${productName} in Frameworks` });
+}
+
+// Expo 59 replaced the SDK 58 preview flag. An upgraded app may still have both.
+export function usesSwiftPM(config: any, expoMajor: number): boolean {
+  if (expoMajor >= 59) return config.ios?.useCocoaPods === false;
+  return expoMajor === 58 && config.experiments?.swiftPackageManager === true;
+}
+
 export const withRadarIOS = (config: any, args: RadarPluginProps) => {
   config = withInfoPlist(config, (config: { modResults: { NSLocationWhenInUseUsageDescription: string; NSLocationAlwaysAndWhenInUseUsageDescription: string; UIBackgroundModes: string[]; NSAppTransportSecurity: { NSAllowsArbitraryLoads: boolean; NSPinnedDomains: { "api-verified.radar.io": { NSIncludesSubdomains: boolean; NSPinnedLeafIdentities: { "SPKI-SHA256-BASE64": string; }[]; }; }; }; NSMotionUsageDescription: string; }; }) => {
     config.modResults.NSLocationWhenInUseUsageDescription =
@@ -228,31 +295,52 @@ export const withRadarIOS = (config: any, args: RadarPluginProps) => {
 
   config = withRadarAppDelegate(config, args);
   
-  if (args.addRadarSDKMotion || args.iosFraud) {
-    config = withDangerousMod(config, [
-      'ios',
-      async (config: { modRequest: { platformProjectRoot: any; }; }) => {
-        const filePath = path.join(config.modRequest.platformProjectRoot, 'Podfile');
-        const original = await fs.readFile(filePath, 'utf-8');
-        let contents = original;
+  if (!args.addRadarSDKMotion && !args.iosFraud) return config;
 
-        if (args.addRadarSDKMotion) {
-          contents = injectPodIfMissing(contents, 'RadarSDKMotion');
-        }
-
-        if (args.iosFraud) {
-          contents = injectPodIfMissing(contents, 'RadarSDKFraud');
-          contents = injectFraudLinkPostInstall(contents);
-        }
-        
-        if (contents !== original) {
-          await fs.writeFile(filePath, contents);
-        }
-
-        return config;
-      },
-    ]);
+  const expoMajor = parseInt(require("expo/package.json").version, 10);
+  if (usesSwiftPM(config, expoMajor)) {
+    return withXcodeProject(config, (config: any) => {
+      if (args.addRadarSDKMotion) {
+        addSwiftPackageProduct(
+          config.modResults,
+          "https://github.com/radarlabs/radar-sdk-ios-spm.git",
+          iosSdkVersion(),
+          "RadarSDKMotion"
+        );
+      }
+      if (args.iosFraud) {
+        addSwiftPackageProduct(
+          config.modResults,
+          "https://github.com/radarlabs/radar-sdk-ios-fraud-spm.git",
+          IOS_FRAUD_VERSION,
+          "RadarSDKFraud"
+        );
+      }
+      return config;
+    });
   }
 
-  return config;
+  return withDangerousMod(config, [
+    'ios',
+    async (config: { modRequest: { platformProjectRoot: any; }; }) => {
+      const filePath = path.join(config.modRequest.platformProjectRoot, 'Podfile');
+      const original = await fs.readFile(filePath, 'utf-8');
+      let contents = original;
+
+      if (args.addRadarSDKMotion) {
+        contents = injectPodIfMissing(contents, 'RadarSDKMotion');
+      }
+
+      if (args.iosFraud) {
+        contents = injectPodIfMissing(contents, 'RadarSDKFraud');
+        contents = injectFraudLinkPostInstall(contents);
+      }
+
+      if (contents !== original) {
+        await fs.writeFile(filePath, contents);
+      }
+
+      return config;
+    },
+  ]);
 };
