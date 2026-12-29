@@ -126,7 +126,9 @@ async function bundle({ installed = true, legacy = false, broken = false, unmoun
         customSerializer: (_entry, _pre, graph) => JSON.stringify([...graph.dependencies.keys()]),
       } } : {}),
     };
-    write('babel.config.js', `module.exports = { presets: [${JSON.stringify(runtimeRequire.resolve('@react-native/babel-preset'))}] };`);
+    // Real MapLibre components need the example's Expo codegen, not the root RN preset.
+    const preset = realPeer ? 'babel-preset-expo' : '@react-native/babel-preset';
+    write('babel.config.js', `module.exports = { presets: [${JSON.stringify(runtimeRequire.resolve(preset))}] };`);
     const result = await Metro.runBuild(config, { entry: 'entry.js', platform, dev, minify: !dev });
     if (realPeer) return JSON.parse(result.code);
     const warnings = [];
