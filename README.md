@@ -12,9 +12,24 @@ See the Radar overview documentation [here](https://radar.com/documentation).
 
 Then, see the Radar React Native module documentation [here](https://radar.com/documentation/sdk/react-native).
 
+## iOS installation
+
+**Already using CocoaPods?** Keep your current setup. SwiftPM support is optional and adds no JavaScript or TypeScript API changes.
+
+Install `react-native-radar` with your JavaScript package manager. React Native autolinks Radar Core using your app's iOS integration.
+
+| Integration | Requirements | Setup |
+| --- | --- | --- |
+| CocoaPods | React Native 0.80 or later | Run Expo prebuild or install pods in your bare app. |
+| Swift Package Manager (SwiftPM) | React Native 0.88 or later | Enable SwiftPM in Expo SDK 58 or later, or use React Native’s SwiftPM setup in a bare app. |
+
+Expo uses the same Radar plugin options for both integrations. Set `iosFraud: true` for `Radar.trackVerified()` and `addRadarSDKMotion: true` for Motion. Bare apps link the optional products explicitly.
+
+See [iOS setup and migration](https://github.com/radarlabs/react-native-radar/blob/master/MIGRATION.md#ios-cocoapods-and-swiftpm) for Expo settings, Podfile entries, and the exact Swift package versions to use.
+
 ## Examples
 
-See an example app in `example/`.
+The runnable app in `example/` uses CocoaPods on iOS. CI uses the minimal [SwiftPM project](https://github.com/radarlabs/react-native-radar/tree/master/example-swiftpm) to verify iOS builds and native linking. The following instructions apply to `example/`.
 
 Setup Radar public key check pre-commit hook with `cp -r hooks .git` to prevent accidental key leak when working with the Example app.
 

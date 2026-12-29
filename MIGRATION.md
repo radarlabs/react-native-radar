@@ -1,5 +1,75 @@
 # Migration guides
 
+## iOS CocoaPods and SwiftPM
+
+**Switching to Swift Package Manager (SwiftPM) is optional.** If your app uses CocoaPods, keep your existing Radar configuration and rebuild as usual. Neither integration requires changes to the Radar JavaScript or TypeScript API. Android setup is unchanged.
+
+Install or update `react-native-radar` in your app before following the steps below. React Native autolinks Radar Core. Use one integration for Radar and its optional modules. Before switching, check that your other React Native dependencies support SwiftPM.
+
+### Expo apps that generate the iOS project
+
+Choose the setting for your Expo SDK in `app.json`. These settings control the entire iOS project.
+
+| Expo SDK | Keep CocoaPods | Enable SwiftPM |
+| --- | --- | --- |
+| 57 or earlier | No change | Upgrade to SDK 58 or later first. |
+| 58 | Leave `expo.experiments.swiftPackageManager` off. | Set `expo.experiments.swiftPackageManager` to `true`. |
+| 59 or later | Set `expo.ios.useCocoaPods` to `true`. | Set `expo.ios.useCocoaPods` to `false`. The SDK 58 flag no longer selects SwiftPM. |
+
+Add or update the `react-native-radar` entry in `expo.plugins`. Enable only the optional modules you use. For example, this Expo SDK 58 configuration enables SwiftPM, Fraud for `Radar.trackVerified()`, and Motion.
+
+```json
+{
+  "expo": {
+    "experiments": { "swiftPackageManager": true },
+    "plugins": [
+      ["react-native-radar", { "iosFraud": true, "addRadarSDKMotion": true }]
+    ]
+  }
+}
+```
+
+Merge these settings into your app config. When switching to SwiftPM, remove the CocoaPods-only `ios.useFrameworks` setting from `expo-build-properties` if present. The Radar plugin adds the requested pods or Swift package products for you.
+
+**Save any native edits first.** [Expo's clean prebuild](https://docs.expo.dev/workflow/continuous-native-generation#clean) deletes and regenerates the iOS directory. Move customizations into config plugins before regenerating. If you maintain the iOS project by hand, use the bare app instructions instead.
+
+```sh
+npx expo prebuild --platform ios --clean
+npx expo run:ios
+```
+
+On Expo SDK 58, omit `--no-install` so prebuild runs React Native's SwiftPM setup. When using SwiftPM, skip `pod install`.
+
+### Bare React Native apps using CocoaPods
+
+Use React Native 0.80 or later. For Core alone, no extra Radar pods are needed. To enable optional modules, add only the lines you need inside your app target in `ios/Podfile`.
+
+```ruby
+pod 'RadarSDKFraud', :path => '../node_modules/react-native-radar'
+pod 'RadarSDKMotion', :path => '../node_modules/react-native-radar'
+```
+
+Run `pod install` from `ios/` and rebuild the app using the Xcode workspace.
+
+### Bare React Native apps using SwiftPM
+
+Use React Native 0.88 or later.
+
+1. If you already use SwiftPM, run `npx react-native spm update` from the app root. If you are switching from CocoaPods, commit or stash native edits, remove any explicit `RadarSDKMotion` and `RadarSDKFraud` pods, then run `npx react-native spm add --deintegrate` instead. This [converts the entire React Native project](https://reactnative.dev/blog/2026/12/09/react-native-0.89#swift-package-manager-default-for-new-projects) to SwiftPM.
+2. Open the app's `.xcodeproj` in Xcode. React Native links `ReactNativeRadar` and resolves `RadarSDK` automatically. For Core alone, rebuild the app now.
+3. For each optional module, choose **File → Add Package Dependencies** in Xcode. Select **Exact Version** and add the product to your app target.
+
+| Feature | Package URL | Product | Example exact version |
+| --- | --- | --- | --- |
+| Motion | `https://github.com/radarlabs/radar-sdk-ios-spm.git` | `RadarSDKMotion` | `4.2.0` |
+| Fraud for `Radar.trackVerified()` | `https://github.com/radarlabs/radar-sdk-ios-fraud-spm.git` | `RadarSDKFraud` | `1.6.0` |
+
+Check the versions in your installed `react-native-radar` package at setup and on every upgrade. Motion must match the `radar-sdk-ios-spm` pin in `node_modules/react-native-radar/Package.swift`. Fraud must match `IOS_FRAUD_VERSION` in `node_modules/react-native-radar/plugin/build/withRadarIOS.js`. Update any manually added products to those exact versions and rebuild.
+
+### Checking a bare app
+
+For either bare integration, add `NSMotionUsageDescription` to your app's `Info.plist` if you use Motion. If `Radar.trackVerified()` returns `ERROR_PLUGIN` with a missing Fraud module message, check that `RadarSDKFraud` is linked to the app target and rebuild.
+
 ## 4.39.x to 4.42.0
 
 4.42.0 updates the Radar iOS SDK to `4.1.0` and the Radar Android SDK to `5.1.0`. These native versions have breaking changes. For more details, see the native migration guides:
@@ -100,7 +170,9 @@ const mapRef = useRef<MapRef>(null);
 
 ### Breaking: `Radar.trackVerified()` now requires opting in to the fraud module 
 
-*iOS** 
+**iOS with CocoaPods**
+
+For SwiftPM, follow [iOS CocoaPods and SwiftPM](#ios-cocoapods-and-swiftpm) above.
 
 In 3.x, the iOS Radar SDK shipped attestation/fraud detection inline within the main `RadarSDK`. In 4.x, `react-native-radar` vendors `RadarSDK.xcframework` and `RadarSDKMotion.xcframework` directly, and fraud detection lives in a separate `RadarSDKFraud.xcframework` that you must opt into. If you call `Radar.trackVerified()` without opting in, it will reject with `ERROR_PLUGIN`.
 
