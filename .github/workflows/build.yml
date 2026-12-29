@@ -47,7 +47,7 @@ jobs:
           path: junit.xml
           retention-days: 7
       - run: npm run test:expo-background-modes
-      - run: node --test scripts/tests/ios-linking.test.mjs
+      - run: node --test scripts/tests/ios-linking.test.mjs scripts/tests/ios-smoke.test.mjs
       - run: node scripts/native-sdk-sync.mjs check-event-types
       - name: Pack SDK and point both examples at the tarball
         run: |
@@ -170,4 +170,10 @@ jobs:
         if: matrix.platform == 'ios'
         run: |
           node scripts/check-ios-linking.mjs "${{ matrix.integration }}" \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Example.app"
+      - name: Check Radar.nativeSdkVersion() in the iOS simulator
+        if: matrix.platform == 'ios'
+        timeout-minutes: 8
+        run: |
+          node scripts/run-ios-smoke.mjs "${{ matrix.app }}" \
             "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Example.app"

@@ -60,10 +60,14 @@ function readPin(root, file, pattern) {
   return version;
 }
 
+export function pinnedIosVersion(root) {
+  return readPin(root, "Package.swift", iosPackagePattern);
+}
+
 // Motion shares Core's Swift package. Both vendored slices must match what
 // SwiftPM will resolve, including when a release leaves Fraud unchanged.
 export function checkIosVersions(root) {
-  const core = readPin(root, "Package.swift", iosPackagePattern);
+  const core = pinnedIosVersion(root);
   const fraud = readPin(root, "plugin/src/withRadarIOS.ts", iosFraudPattern);
   const download = readPin(root, "scripts/download-xcframeworks.sh", fraudDownloadPattern);
   if (download !== fraud) {
