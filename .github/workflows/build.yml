@@ -94,7 +94,7 @@ jobs:
             platform: ios
             app: example
             integration: cocoapods
-            runner: xcode-27
+            runner: xcode-27-xlarge
           - name: iOS (SwiftPM)
             platform: ios
             app: example-swiftpm
