@@ -174,3 +174,54 @@ test('a repeated prebuild replaces old ranges and stale exact pins in place', as
   await mods.xcodeproj({ modRequest, modResults: project });
   assert.equal(project.writeSync(), original);
 });
+
+function extensionFirstProject(file) {
+  writeFileSync(file, PBXPROJ);
+  const project = xcode.project(file).parseSync();
+  const objects = project.hash.project.objects;
+  objects.PBXProject.A3.targets.unshift({ value: 'E2', comment: 'Widget' });
+  const widget = {
+    isa: 'PBXNativeTarget',
+    name: 'Widget',
+    productType: '"com.apple.product-type.app-extension"',
+    buildPhases: [{ value: 'E1', comment: 'Frameworks' }],
+  };
+  objects.PBXNativeTarget = { E2: widget, ...objects.PBXNativeTarget };
+  objects.PBXFrameworksBuildPhase.E1 = { isa: 'PBXFrameworksBuildPhase', files: [] };
+  objects.PBXFrameworksBuildPhase.E1_comment = 'Frameworks';
+  return project;
+}
+
+test('SwiftPM links Motion and Fraud only to the app when an extension comes first', async t => {
+  const { dir, mods, modRequest } = setup(t, '58.1.2', { addRadarSDKMotion: true, iosFraud: true });
+  const file = join(dir, 'project.pbxproj');
+  const project = extensionFirstProject(file);
+  await mods.xcodeproj({ modRequest, modResults: project });
+  writeFileSync(file, project.writeSync());
+  const result = xcode.project(file).parseSync().hash.project.objects;
+  assert.equal(result.PBXNativeTarget.E2.packageProductDependencies, undefined);
+  assert.deepEqual(result.PBXFrameworksBuildPhase.E1.files, []);
+  const products = result.PBXNativeTarget.A2.packageProductDependencies.map(p => p.value);
+  assert.deepEqual(products.map(id => result.XCSwiftPackageProductDependency[id].productName),
+    ['RadarSDKMotion', 'RadarSDKFraud']);
+  assert.deepEqual(result.PBXFrameworksBuildPhase.A1.files.map(f => result.PBXBuildFile[f.value].productRef), products);
+});
+
+test('SwiftPM fails before editing a project without an application target', async t => {
+  const { dir, mods, modRequest } = setup(t, '58.1.2', { iosFraud: true });
+  const file = join(dir, 'project.pbxproj');
+  writeFileSync(file, PBXPROJ.replace('product-type.application', 'product-type.app-extension'));
+  const project = xcode.project(file).parseSync();
+  const original = project.writeSync();
+  await assert.rejects(mods.xcodeproj({ modRequest, modResults: project }), /application target/);
+  assert.equal(project.writeSync(), original);
+});
+
+test('SwiftPM never falls back to an extension Frameworks phase when the app has none', async t => {
+  const { dir, mods, modRequest } = setup(t, '58.1.2', { addRadarSDKMotion: true });
+  const project = extensionFirstProject(join(dir, 'project.pbxproj'));
+  project.hash.project.objects.PBXNativeTarget.A2.buildPhases = [];
+  const original = project.writeSync();
+  await assert.rejects(mods.xcodeproj({ modRequest, modResults: project }), /Frameworks build phase/);
+  assert.equal(project.writeSync(), original);
+});

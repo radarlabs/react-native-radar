@@ -2,6 +2,7 @@ const {
   withInfoPlist, 
   withDangerousMod,
   withXcodeProject,
+  IOSConfig,
   withAppDelegate,
   WarningAggregator,
 } = require("expo/config-plugins");
@@ -198,6 +199,13 @@ function iosSdkVersion(): string {
 // optional SDKs are Swift packages of the app target.
 export function addSwiftPackageProduct(project: any, repositoryURL: string, version: string, productName: string) {
   const objects = project.hash.project.objects;
+  // Expo selects by application product type, even when an extension is listed first.
+  const [, target] = IOSConfig.Target.findFirstNativeTarget(project);
+  const frameworksPhase = target.buildPhases
+    .map(({ value }: { value: string }) => objects.PBXFrameworksBuildPhase?.[value])
+    .find(Boolean);
+  if (!frameworksPhase) throw new Error("react-native-radar: application target has no Frameworks build phase");
+
   const section = (isa: string) => (objects[isa] = objects[isa] ?? {});
   const entries = (isa: string) =>
     Object.entries(section(isa)).filter(([key]) => !key.endsWith("_comment")) as [string, any][];
@@ -225,7 +233,6 @@ export function addSwiftPackageProduct(project: any, repositoryURL: string, vers
     projectObject.packageReferences.push({ value: packageRef, comment: `XCRemoteSwiftPackageReference "${name}"` });
   }
 
-  const target = project.getFirstTarget().firstTarget;
   target.packageProductDependencies = target.packageProductDependencies ?? [];
   if (target.packageProductDependencies.some(({ value }: { value: string }) => {
     const dep = section("XCSwiftPackageProductDependency")[value];
@@ -245,7 +252,6 @@ export function addSwiftPackageProduct(project: any, repositoryURL: string, vers
   section("PBXBuildFile")[`${buildFile}_comment`] = `${productName} in Frameworks`;
 
   target.packageProductDependencies.push({ value: productRef, comment: productName });
-  const frameworksPhase = project.pbxFrameworksBuildPhaseObj(project.getFirstTarget().uuid);
   frameworksPhase.files.push({ value: buildFile, comment: `${productName} in Frameworks` });
 }
 
