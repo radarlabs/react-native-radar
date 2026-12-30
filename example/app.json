@@ -47,7 +47,7 @@
           "iosBackgroundMode": true,
           "androidFraud": true,
           "androidBackgroundPermission": true,
-          "addRadarSDKMotion": false,
+          "addRadarSDKMotion": true,
           "androidActivityRecognition": true,
           "androidForegroundService": true
         }

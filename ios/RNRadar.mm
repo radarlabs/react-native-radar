@@ -560,10 +560,9 @@ RCT_EXPORT_METHOD(trackVerified:(NSDictionary *)optionsDict resolve:(RCTPromiseR
     if (!NSClassFromString(@"RadarSDKFraud")) {
         reject(@"ERROR_PLUGIN",
                @"trackVerified requires the RadarSDKFraud module. "
-               @"Set iosFraud: true in your react-native-radar Expo config plugin "
-               @"(or add `pod 'RadarSDKFraud', :path => '../node_modules/react-native-radar'` "
-               @"to your ios/Podfile manually), then re-run `npx expo prebuild --clean` "
-               @"and `pod install`.",
+               @"With Expo, set iosFraud: true in the react-native-radar config plugin and run `npx expo prebuild --clean`. "
+               @"With SwiftPM, add the RadarSDKFraud product from https://github.com/radarlabs/radar-sdk-ios-fraud-spm to your app target. "
+               @"With CocoaPods, add `pod 'RadarSDKFraud', :path => '../node_modules/react-native-radar'` to your Podfile and run `pod install`.",
                nil);
         return;
     }

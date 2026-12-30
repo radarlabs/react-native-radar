@@ -8,7 +8,9 @@ import {
   applyAndroidFraudVersion,
   applyAndroidVersion,
   applyIosFraudVersion,
+  applyIosVersion,
   applyReactNativeVersion,
+  checkIosVersions,
   compareStableVersions,
   describeFraudUpdate,
   latestIosFraudRelease,
@@ -25,13 +27,23 @@ import {
 const LINKED_EXAMPLE_LOCK =
   '{"packages":{"..":{"version":"4.36.2"},"node_modules/react-native-radar":{"version":"4.36.2"}}}\n';
 
+function writeFramework(root, name, version, slices = ["ios-arm64", "ios-arm64_x86_64-simulator"]) {
+  for (const slice of slices) {
+    const dir = path.join(root, "ios", `${name}.xcframework`, slice, `${name}.framework`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      path.join(dir, "Info.plist"),
+      `<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`
+    );
+  }
+}
+
 function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
   const root = mkdtempSync(path.join(tmpdir(), "native-sdk-sync-test-"));
   for (const directory of [
     "src",
-    "ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework",
-    "ios/RadarSDKFraud.xcframework/ios-arm64/RadarSDKFraud.framework",
     "example",
+    "example-swiftpm",
     "scripts",
     "plugin/src",
     "android/src/main/java/com/radar",
@@ -54,19 +66,17 @@ function fixtureRoot(exampleLock = LINKED_EXAMPLE_LOCK) {
     exampleLock
   );
   writeFileSync(
-    path.join(
-      root,
-      "ios/RadarSDK.xcframework/ios-arm64/RadarSDK.framework/Info.plist"
-    ),
-    '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>3.40.0</string></dict></plist>\n'
+    path.join(root, "example-swiftpm/package-lock.json"),
+    '{"packages":{"node_modules/react-native-radar":{"version":"4.36.2","resolved":"file:.."}}}\n'
   );
+  writeFramework(root, "RadarSDK", "3.40.0");
+  writeFramework(root, "RadarSDKMotion", "3.40.0");
+  writeFramework(root, "RadarSDKFraud", "1.2.0");
   writeFileSync(
-    path.join(
-      root,
-      "ios/RadarSDKFraud.xcframework/ios-arm64/RadarSDKFraud.framework/Info.plist"
-    ),
-    '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>1.2.0</string></dict></plist>\n'
+    path.join(root, "Package.swift"),
+    '.package(url: "https://github.com/radarlabs/radar-sdk-ios-spm.git", exact: "3.40.0"),\n'
   );
+  writeFileSync(path.join(root, "plugin/src/withRadarIOS.ts"), 'const IOS_FRAUD_VERSION = "1.2.0";\n');
   writeFileSync(
     path.join(root, "scripts/download-xcframeworks.sh"),
     `DEFAULT_FRAUD_VERSION="1.2.0"\nDEFAULT_FRAUD_SHA256="${"a".repeat(64)}"\nFRAUD_VERSION="\${2:-$DEFAULT_FRAUD_VERSION}"\n`
@@ -188,6 +198,13 @@ test("updates all React Native version markers", () => {
   const exampleLock = JSON.parse(
     readFileSync(path.join(root, "example/package-lock.json"))
   );
+  const swiftLock = JSON.parse(
+    readFileSync(path.join(root, "example-swiftpm/package-lock.json"))
+  );
+  assert.deepEqual(swiftLock.packages["node_modules/react-native-radar"], {
+    version: "4.37.0",
+    resolved: "file:..",
+  });
   assert.equal(exampleLock.packages[".."].version, "4.37.0");
   assert.equal(
     exampleLock.packages["node_modules/react-native-radar"].version,
@@ -225,6 +242,12 @@ test("rejects an example lockfile without react-native-radar", () => {
     () => applyReactNativeVersion(root, "4.37.0"),
     /no react-native-radar entry/
   );
+});
+
+test("rejects a missing SwiftPM example SDK entry", () => {
+  const root = fixtureRoot();
+  writeFileSync(path.join(root, "example-swiftpm/package-lock.json"), '{"packages":{}}');
+  assert.throws(() => applyReactNativeVersion(root, "4.37.0"), /example-swiftpm lockfile/);
 });
 
 test("collects stable release notes after the vendored version", () => {
@@ -437,14 +460,55 @@ test("fails when release notes require an unreleased Fraud SDK", () => {
   );
 });
 
-test("updates the iOS Fraud download pin", () => {
+test("the checked-in iOS SDK versions match both CocoaPods slices", () => {
+  checkIosVersions(path.resolve(import.meta.dirname, "../.."));
+});
+
+test("updates the exact Core and Motion pin without changing Fraud", () => {
+  const root = fixtureRoot();
+  applyIosVersion(root, "3.40.1");
+  assert.throws(() => checkIosVersions(root), /RadarSDK .*3.40.0, SwiftPM pins 3.40.1/);
+  writeFramework(root, "RadarSDK", "3.40.1");
+  assert.throws(() => checkIosVersions(root), /RadarSDKMotion .*3.40.0/);
+  writeFramework(root, "RadarSDKMotion", "3.40.1", ["ios-arm64"]);
+  assert.throws(() => checkIosVersions(root), /RadarSDKMotion .*simulator/);
+  writeFramework(root, "RadarSDKMotion", "3.40.1");
+  checkIosVersions(root);
+});
+
+test("rejects invalid targets, ranges and ambiguous SwiftPM pins", () => {
+  const root = fixtureRoot();
+  assert.throws(() => applyIosVersion(root, "3.41.0-beta.1"), /stable semantic version/);
+  const file = path.join(root, "Package.swift");
+  const source = readFileSync(file, "utf8");
+  for (const malformed of [source.replace("exact:", "from:"), source + source]) {
+    writeFileSync(file, malformed);
+    assert.throws(() => checkIosVersions(root), /Expected one exact iOS version/);
+    assert.throws(() => applyIosVersion(root, "3.41.0"), /markers/);
+    assert.equal(readFileSync(file, "utf8"), malformed);
+  }
+});
+
+test("rejects inconsistent Fraud download and Expo versions", () => {
+  const root = fixtureRoot();
+  const plugin = path.join(root, "plugin/src/withRadarIOS.ts");
+  writeFileSync(plugin, 'const IOS_FRAUD_VERSION = "1.3.0";');
+  assert.throws(() => checkIosVersions(root), /download is 1.2.0, Expo pins 1.3.0/);
+  writeFileSync(plugin, "");
+  assert.throws(() => applyIosFraudVersion(root, "1.6.0", FRAUD_SHA), /markers/);
+});
+
+test("updates the iOS Fraud download, checksum and Expo pin together", () => {
   const root = fixtureRoot();
   applyIosFraudVersion(root, "1.6.0", FRAUD_SHA);
   assert.equal(
     readFileSync(path.join(root, "scripts/download-xcframeworks.sh"), "utf8"),
     `DEFAULT_FRAUD_VERSION="1.6.0"\nDEFAULT_FRAUD_SHA256="${FRAUD_SHA}"\nFRAUD_VERSION="\${2:-$DEFAULT_FRAUD_VERSION}"\n`
   );
-  assert.throws(() => applyIosFraudVersion(root, "1.6.0", "abc"), /not a sha256/);
+  assert.throws(() => applyIosFraudVersion(root, "1.7.0", "abc"), /not a sha256/);
+  assert.throws(() => checkIosVersions(root), /RadarSDKFraud .*1.2.0, SwiftPM pins 1.6.0/);
+  writeFramework(root, "RadarSDKFraud", "1.6.0");
+  checkIosVersions(root);
 });
 
 test("updates both Android Fraud SDK markers", () => {

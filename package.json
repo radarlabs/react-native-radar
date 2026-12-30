@@ -12,6 +12,7 @@
     "ios",
     "plugin/build",
     "*.podspec",
+    "Package.swift",
     "react-native.config.js",
     "app.plugin.js",
     "plugin/build",
@@ -38,7 +39,7 @@
     "check-latest-tag": "node ./scripts/check-latest-tag.cjs",
     "check-beta-tag": "node ./scripts/check-beta-tag.cjs",
     "build-plugin": "tsc --build plugin/",
-    "test:expo-background-modes": "npm run build-plugin && node --test scripts/tests/expo-background-modes.test.cjs",
+    "test:expo-background-modes": "npm run build-plugin && node --test scripts/tests/expo-background-modes.test.cjs scripts/tests/expo-swift-packages.test.cjs",
     "build": "tsc",
     "test:native-sdk-sync": "node --test scripts/tests/native-sdk-sync.test.mjs scripts/tests/ios-notification-bridges.test.mjs",
     "test:map-loading": "node --test scripts/tests/map-loading.test.cjs",
@@ -116,6 +117,9 @@
   "dependencies": {
     "@babel/runtime": "^7.21.0",
     "radar-sdk-js": "^3.7.1"
+  },
+  "swiftpmConfig": {
+    "name": "ReactNativeRadar"
   },
   "codegenConfig": {
     "name": "RadarSpec",
